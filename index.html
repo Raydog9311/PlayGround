@@ -3,68 +3,109 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Metro Mogul</title>
-  <style>
-    :root { --ink:#172035; --cream:#f7f4ea; --panel:#fffdf7; --orange:#ff9d27; --blue:#3d86e6; --green:#5abf74; --muted:#7d8390; }
-    *{box-sizing:border-box} body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#eaf1f1;overflow-x:hidden;user-select:none}
-    .shell{min-height:100vh;display:grid;grid-template-rows:78px 1fr 56px;background:linear-gradient(150deg,#eef5f3,#dde8e6)}
-    header{display:flex;align-items:center;justify-content:space-between;padding:12px clamp(16px,3vw,38px);background:var(--panel);border-bottom:1px solid #dce2df;z-index:5}
-    .brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:12px;background:var(--orange);display:grid;place-items:center;box-shadow:0 5px 14px #ff9d2730}.logo svg{width:28px}.brand h1{font-size:20px;margin:0;letter-spacing:-.5px}.brand p{font-size:11px;margin:3px 0 0;color:var(--muted);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-    .resources{display:flex;gap:10px}.resource{height:48px;min-width:150px;padding:8px 12px;border:1px solid #e3e6e1;border-radius:12px;display:flex;align-items:center;gap:9px;background:#fff}.res-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:17px}.cash .res-icon{background:#fff1d5}.tour .res-icon{background:#ddeaff}.res-label{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase}.res-value{font-size:17px;font-weight:850;letter-spacing:-.3px}.res-rate{font-size:10px;color:#20a75b;font-weight:800;margin-left:auto}
-    main{position:relative;min-height:560px;overflow:hidden;background:#dfe9df}.map{position:absolute;inset:0;background-color:#9cc7a4;background-image:radial-gradient(circle at 18% 20%,#c3d9a0 0 8%,transparent 8.5%),radial-gradient(circle at 82% 77%,#a7c97f 0 11%,transparent 11.5%),linear-gradient(31deg,transparent 47%,#80a17f 48%,#80a17f 51%,transparent 52%),linear-gradient(145deg,transparent 55%,#80a17f 56%,#80a17f 59%,transparent 60%)}
-    .road-a,.road-b{position:absolute;background:#f0ede2;border:2px solid #c9c5b7}.road-a{left:-5%;top:62%;width:110%;height:54px;transform:rotate(-7deg);box-shadow:0 0 0 7px #d1cdbc}.road-b{left:42%;top:-10%;height:125%;width:46px;transform:rotate(8deg);box-shadow:0 0 0 7px #d1cdbc}.road-a:after,.road-b:after{content:"";position:absolute;inset:50% 0 auto;border-top:2px dashed #fff}
-    .district-label{position:absolute;font-size:11px;font-weight:900;letter-spacing:.18em;color:#667d68;text-transform:uppercase}.l1{left:7%;top:17%}.l2{right:8%;top:12%}.l3{left:10%;bottom:11%}
-    .building{position:absolute;width:150px;height:160px;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;transition:.18s transform,.18s filter}.building:hover{transform:translateY(-5px);filter:brightness(1.04)}.building.locked{filter:saturate(.55);opacity:.78}.building.locked:hover{filter:saturate(.7)}
-    .b-base{position:relative;width:112px;height:86px;border-radius:7px 7px 3px 3px;box-shadow:0 14px 18px #536c5640}.b-base:before{content:"";position:absolute;left:-8px;right:-8px;bottom:-8px;height:18px;border-radius:50%;background:#7da473}.b-roof{position:absolute;left:50%;transform:translateX(-50%);top:-48px;width:92px;height:58px;border-radius:7px 7px 0 0;background:inherit;box-shadow:inset 0 -7px #00000012}.b-roof:before{content:"";position:absolute;left:12px;top:10px;width:13px;height:13px;border-radius:2px;background:#d9edda;box-shadow:25px 0 #d9edda,50px 0 #d9edda,0 24px #d9edda,25px 24px #d9edda,50px 24px #d9edda}.hotel{left:12%;top:23%;z-index:3}.hotel .b-base{background:#5c85bd}.hotel .b-roof{background:#7397c7}.cafe{left:37%;top:49%;z-index:4}.cafe .b-base{width:126px;height:70px;background:#d98959}.cafe .b-roof{width:106px;height:48px;top:-38px;background:#edb870}.cafe .b-roof:before{box-shadow:25px 0 #fff3d6,50px 0 #fff3d6}.shop{right:12%;top:25%;z-index:3}.shop .b-base{background:#56a383}.shop .b-roof{background:#72b99a}.arena{right:7%;bottom:8%;z-index:3}.arena .b-base{width:140px;height:76px;background:#b36e78}.arena .b-roof{width:120px;height:62px;top:-52px;background:#c98b91}.badge{position:absolute;left:50%;bottom:-27px;transform:translateX(-50%);white-space:nowrap;padding:6px 9px;border-radius:8px;background:var(--panel);font-size:10px;font-weight:900;box-shadow:0 5px 12px #48594f28}.badge b{color:#e68c1d}.level{position:absolute;right:-4px;top:-42px;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;border:4px solid #edf4ed;font-size:12px;font-weight:900}.locked-mark{position:absolute;top:-25px;left:50%;transform:translateX(-50%);font-size:24px;background:#fff;padding:5px;border-radius:50%;box-shadow:0 5px 12px #48594f28}
-    .panel{position:absolute;left:20px;top:20px;width:260px;background:rgba(255,253,247,.96);border:1px solid #dde3df;border-radius:16px;box-shadow:0 10px 30px #52645820;padding:14px;z-index:10}.panel h2{font-size:13px;margin:0 0 10px}.goal{display:flex;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid #edf0ec}.goal:last-child{border:0}.goal-icon{width:34px;height:34px;border-radius:9px;background:#edf4ff;display:grid;place-items:center}.goal.done .goal-icon{background:#daf3df}.goal-copy{flex:1}.goal-name{font-size:11px;font-weight:850}.goal-bar{height:5px;border-radius:5px;background:#e7ebe7;margin-top:6px;overflow:hidden}.goal-fill{height:100%;border-radius:5px;background:var(--orange);transition:.3s}.goal.done .goal-fill{background:var(--green)}
-    nav{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border-top:1px solid #dce2df;z-index:20}.nav-btn{height:42px;min-width:118px;border:0;border-radius:10px;background:transparent;color:#92979f;font-weight:850;font-size:12px;cursor:pointer}.nav-btn.active{background:#edf2ef;color:var(--ink)}
-    .modal-back{position:fixed;inset:78px 0 56px;background:#17203566;z-index:30;display:none;align-items:center;justify-content:center}.modal-back.open{display:flex}.modal{width:min(390px,calc(100vw - 28px));background:var(--panel);border-radius:18px;padding:16px;box-shadow:0 18px 50px #1c2a2540}.modal-head{display:flex;align-items:center;justify-content:space-between}.modal h2{margin:0}.close{width:32px;height:32px;border:0;border-radius:8px;background:#edf0ec;font-weight:900;cursor:pointer}.modal-desc{color:var(--muted);font-size:12px;margin:8px 0 14px}.upgrade{display:flex;align-items:center;gap:10px;width:100%;border:1px solid #e4e7e2;background:#fff;border-radius:12px;padding:10px;margin-top:8px;cursor:pointer}.upgrade:hover{border-color:#b9c6bc}.upgrade-icon{width:42px;height:42px;border-radius:10px;background:#fff1d5;display:grid;place-items:center}.upgrade-info{flex:1;text-align:left}.upgrade-info b{font-size:12px}.upgrade-info small{display:block;color:var(--muted);margin-top:3px}.price{border-radius:8px;background:#edf5ef;padding:7px 9px;font-size:12px;font-weight:900}.price.afford{background:#daf3df}.toast{position:fixed;left:50%;bottom:72px;transform:translate(-50%,20px);background:#172035;color:#fff;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:800;opacity:0;transition:.25s;z-index:50}.toast.show{opacity:1;transform:translate(-50%,0)}
-    .coin-pop{position:absolute;color:#fff;font-weight:900;text-shadow:0 2px 4px #3b6047;font-size:13px;pointer-events:none;animation:pop 1s forwards}@keyframes pop{to{transform:translateY(-55px);opacity:0}}
-    @media(max-width:760px){.shell{grid-template-rows:72px 1fr 60px}header{padding:8px 10px}.brand h1{font-size:16px}.brand p{display:none}.logo{width:42px;height:42px}.resources{gap:5px}.resource{min-width:96px;height:42px;padding:6px}.res-icon{display:none}.res-value{font-size:14px}.res-rate{display:none}.panel{left:8px;top:8px;width:210px;padding:10px}.district-label{display:none}.building{transform:scale(.82)}.building:hover{transform:scale(.82) translateY(-5px)}.hotel{left:-3%;top:19%}.cafe{left:32%;top:53%}.shop{right:-5%;top:20%}.arena{right:-7%;bottom:5%}.nav-btn{min-width:82px}.modal-back{inset:72px 0 60px}}
-  </style>
+  <meta name="theme-color" content="#fffdf7" />
+  <title>Metro Mogul — City Tycoon</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff9d27'/%3E%3Cpath fill='%23fff' d='M14 50V24h8v26h-8zm13 0V12h8v38h-8zm13 0V28h8v22h-8zM10 54h44v6H10z'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<div class="shell">
-  <header>
-    <div class="brand"><div class="logo"><svg viewBox="0 0 32 32"><path fill="#fff" d="M7 25V12h4v13H7zm7 0V7h4v18h-4zm7 0V14h4v11h-4z"/><path fill="#fff" d="M4 27h24v3H4z"/></svg></div><div><h1>Metro Mogul</h1><p>City Manager</p></div></div>
-    <div class="resources">
-      <div class="resource cash"><div class="res-icon">$</div><div><div class="res-label">Cash</div><div class="res-value" id="cash">$1,240</div></div><div class="res-rate" id="cashRate">+$48/s</div></div>
-      <div class="resource tour"><div class="res-icon">★</div><div><div class="res-label">Tourists</div><div class="res-value" id="tourists">0</div></div><div class="res-rate" id="tourRate">+0/s</div></div>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 25V12h4v13H7zm7 0V7h4v18h-4zm7 0V14h4v11h-4z" fill="#fff"/><path d="M4 27h24v3H4z" fill="#fff"/></svg>
+        </div>
+        <div class="brand-text">
+          <h1>Metro Mogul</h1>
+          <p>City Manager</p>
+        </div>
+        <div class="trophy-chip" id="trophyChip" hidden title="Every city goal complete">🏆 Mogul</div>
+      </div>
+      <div class="resources" aria-label="City resources">
+        <div class="resource cash" title="Cash — earned every second by your businesses">
+          <span class="res-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#ffcf66"/><circle cx="12" cy="12" r="7" fill="none" stroke="#f0a125" stroke-width="1.5"/><path d="M12 6.8v10.4M14.7 9.1c-.6-.8-1.6-1.2-2.7-1.2-1.5 0-2.6.8-2.6 2s1 1.7 2.6 2c1.7.3 2.8.8 2.8 2.1s-1.2 2.2-2.8 2.2c-1.3 0-2.3-.5-3-1.4" fill="none" stroke="#9a5a08" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </span>
+          <div class="res-body"><span class="res-label">Cash</span><span class="res-value" id="cashValue">$1,240</span></div>
+          <span class="res-rate" id="cashRate">+$60/s</span>
+        </div>
+        <div class="resource tour" title="Tourists — spend them on City Projects">
+          <span class="res-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#bcd8ff"/><path d="M12 6.6l1.65 3.5 3.75.5-2.8 2.6.75 3.8L12 15.1 8.65 17l.75-3.8-2.8-2.6 3.75-.5z" fill="#2e6fd0"/></svg>
+          </span>
+          <div class="res-body"><span class="res-label">Tourists</span><span class="res-value" id="tourValue">0</span></div>
+          <span class="res-rate" id="tourRate">+5/s</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas id="cityCanvas" aria-hidden="true"></canvas>
+
+      <section class="goals-card" id="goalsCard" aria-label="City goals">
+        <header class="goals-head">
+          <div class="goals-title"><span class="goals-spark" aria-hidden="true">✦</span><h2>City Goals</h2></div>
+          <button class="goals-count" id="goalsCountBtn" type="button" aria-label="View all city goals"><span id="goalsCount">0/8</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </header>
+        <div class="goals-list" id="goalsList"></div>
+        <p class="goals-all-done" id="goalsAllDone" hidden>Every goal complete — you're a true Metro Mogul!</p>
+      </section>
+
+      <div class="hint-pill" id="hintPill">
+        <span class="hint-coin" aria-hidden="true">$</span>
+        <span id="hintText">Tap floating <b>$</b> bubbles for guest tips · Tap a building to manage it</span>
+      </div>
+      <div class="city-chip" id="cityChip" aria-hidden="true"><span class="city-chip-dot"></span><span id="cityChipText">City Lv 2</span></div>
+    </main>
+
+    <nav class="bottombar" aria-label="Game sections">
+      <button class="nav-btn is-active" type="button" data-tab="map">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5l5-2 7 2.5 5-2v12.5l-5 2-7-2.5-5 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 4.5v12.5M15.5 7v12.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>District</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="biz">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8.5h5V20M9 20V4h6v16M15 20v-8h5v8M2.5 20h19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M11.2 7.2h.01M13 7.2h.01M11.2 10.5h.01M13 10.5h.01M11.2 13.8h.01M13 13.8h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>Businesses</span>
+        <span class="nav-badge" id="bizBadge" hidden></span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="projects">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5 5.4.6-4 3.6 1.1 5.3L12 14.8 7.2 17.5l1.1-5.3-4-3.6 5.4-.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>Projects</span>
+        <span class="nav-badge" id="projBadge" hidden></span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        <span>Menu</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true" inert>
+    <header class="sheet-head">
+      <div class="sheet-heading">
+        <p class="sheet-kicker" id="sheetKicker">Your Empire</p>
+        <h2 id="sheetTitle">Businesses</h2>
+      </div>
+      <button class="icon-btn" id="sheetClose" type="button" aria-label="Close panel">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="sheet-body" id="sheetBody"></div>
+  </aside>
+
+  <div class="dialog-layer" id="dialogLayer" aria-hidden="true" inert>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="dialog-art" id="dialogArt" aria-hidden="true">🌙</div>
+      <h2 id="dialogTitle">Welcome back!</h2>
+      <p id="dialogText"></p>
+      <div class="dialog-amount" id="dialogAmount"></div>
+      <button class="btn btn-primary" id="dialogBtn" type="button">Collect</button>
     </div>
-  </header>
-  <main>
-    <div class="map"><div class="road-a"></div><div class="road-b"></div><div class="district-label l1">Greenpark</div><div class="district-label l2">Old Town</div><div class="district-label l3">Riverside</div></div>
-    <aside class="panel"><h2>City Goals</h2><div id="goals"></div></aside>
-    <div class="building hotel" data-building="hotel"><div class="level" id="hotelLevel">1</div><div class="b-base"><div class="b-roof"></div></div><div class="badge" id="hotelBadge">Grand Hotel · <b>Lv 1</b></div></div>
-    <div class="building cafe" data-building="cafe"><div class="level" id="cafeLevel">1</div><div class="b-base"><div class="b-roof"></div></div><div class="badge" id="cafeBadge">Corner Café · <b>Lv 1</b></div></div>
-    <div class="building shop locked" data-building="shop"><div class="locked-mark">🔒</div><div class="b-base"><div class="b-roof"></div></div><div class="badge" id="shopBadge">Boutique · <b>$4,500</b></div></div>
-    <div class="building arena locked" data-building="arena"><div class="locked-mark">🔒</div><div class="b-base"><div class="b-roof"></div></div><div class="badge" id="arenaBadge">Music Hall · <b>$12,000</b></div></div>
-  </main>
-  <nav><button class="nav-btn active">🏙️ District</button><button class="nav-btn" id="upgradeNav">⚙️ Upgrades</button><button class="nav-btn" id="saveNav">💾 Saved</button></nav>
-</div>
-<div class="modal-back" id="modalBack"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Upgrades</h2><button class="close" id="closeModal">×</button></div><p class="modal-desc" id="modalDesc">Invest in your city to improve revenue.</p><div id="upgradeList"></div></div></div>
-<div class="toast" id="toast">Progress saved</div>
-<script>
-const defs={hotel:{name:'Grand Hotel',base:48,income:48,cost:680,build:0},cafe:{name:'Corner Café',base:24,income:24,cost:420,build:0},shop:{name:'Boutique',base:100,income:100,cost:4500,build:4500},arena:{name:'Music Hall',base:220,income:220,cost:12000,build:12000}};
-let state=JSON.parse(localStorage.getItem('metro-mogul-v1')||'null')||{cash:1240,tourists:0,hotel:{level:1,owned:true},cafe:{level:1,owned:true},shop:{level:0,owned:false},arena:{level:0,owned:false}};
-let selected='hotel', last=Date.now(), lastSave=0;
-const $=s=>document.querySelector(s);
-function fmt(n){return '$'+Math.floor(n).toLocaleString('en-US')}
-function totalIncome(){let n=0;Object.keys(defs).forEach(k=>{if(state[k].owned)n+=defs[k].income*state[k].level});return n}
-function upgradeCost(k){return defs[k].cost*Math.pow(1.75,state[k].level)}
-function render(){
-  let income=totalIncome(); $('#cash').textContent=fmt(state.cash); $('#tourists').textContent=Math.floor(state.tourists).toLocaleString(); $('#cashRate').textContent='+'+fmt(income).replace('$','$')+'/s'; $('#tourRate').textContent='+'+Math.floor(income/12)+' /s';
-  ['hotel','cafe','shop','arena'].forEach(k=>{const b=document.querySelector(`[data-building="${k}"]`);b.classList.toggle('locked',!state[k].owned);const mark=b.querySelector('.locked-mark');if(mark)mark.style.display=state[k].owned?'none':'grid';$('#'+k+'Level').textContent=state[k].level||'0'; const badge=$('#'+k+'Badge');badge.innerHTML=state[k].owned?defs[k].name+' · <b>Lv '+state[k].level+'</b>':defs[k].name+' · <b>'+fmt(defs[k].build)+'</b>'; });
-  renderGoals();
-}
-function renderGoals(){const goals=[{name:'Earn $5,000',value:Math.min(state.cash/5000,1),done:state.cash>=5000},{name:'Own 3 businesses',value:Math.min([state.hotel,state.cafe,state.shop,state.arena].filter(x=>x.owned).length/3,1),done:[state.hotel,state.cafe,state.shop,state.arena].filter(x=>x.owned).length>=3},{name:'Reach Level 5',value:Math.min(Math.max(state.hotel.level,state.cafe.level)/5,1),done:Math.max(state.hotel.level,state.cafe.level)>=5}];$('#goals').innerHTML=goals.map(g=>`<div class="goal ${g.done?'done':''}"><div class="goal-icon">${g.done?'✓':g.name.includes('Earn')?'$':g.name.includes('business')?'▦':'↗'}</div><div class="goal-copy"><div class="goal-name">${g.name}</div><div class="goal-bar"><div class="goal-fill" style="width:${g.value*100}%"></div></div></div></div>`).join('')}
-function showModal(k){selected=k||selected;const d=defs[selected];$('#modalTitle').textContent=d.name;$('#modalDesc').textContent=state[selected].owned?'Improve this business to increase its income.':'Build this business to expand your city.';let list='';if(!state[selected].owned){list=`<button class="upgrade" data-action="build"><div class="upgrade-icon">🏗️</div><div class="upgrade-info"><b>Open ${d.name}</b><small>Adds ${fmt(d.income)} per second</small></div><div class="price ${state.cash>=d.build?'afford':''}">${fmt(d.build)}</div></button>`}else{const cost=upgradeCost(selected);list=`<button class="upgrade" data-action="upgrade"><div class="upgrade-icon">↗️</div><div class="upgrade-info"><b>Level ${state[selected].level+1}</b><small>Increase income to ${fmt(d.income*(state[selected].level+1))}/s</small></div><div class="price ${state.cash>=cost?'afford':''}">${fmt(cost)}</div></button>`}$('#upgradeList').innerHTML=list;$('#modalBack').classList.add('open')}
-function toast(text){const t=$('#toast');t.textContent=text;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1400)}
-function coinPop(el){const r=el.getBoundingClientRect();const p=document.createElement('div');p.className='coin-pop';p.style.left=(r.left+r.width/2)+'px';p.style.top=(r.top+30)+'px';p.textContent='+ $';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
-document.querySelectorAll('.building').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.building;coinPop(b);showModal(selected)}));$('#closeModal').onclick=()=>$('#modalBack').classList.remove('open');$('#modalBack').onclick=e=>{if(e.target.id==='modalBack')e.currentTarget.classList.remove('open')};$('#upgradeNav').onclick=()=>showModal(selected);
-$('#upgradeList').addEventListener('click',e=>{const btn=e.target.closest('.upgrade');if(!btn)return;if(btn.dataset.action==='build'){const d=defs[selected];if(state.cash>=d.build){state.cash-=d.build;state[selected]={level:1,owned:true};toast(d.name+' opened');render();showModal(selected)}else toast('Need '+fmt(d.build-state.cash)+' more')}else{const cost=upgradeCost(selected);if(state.cash>=cost){state.cash-=cost;state[selected].level++;toast(defs[selected].name+' upgraded');render();showModal(selected)}else toast('Not enough cash')}});
-$('#saveNav').onclick=()=>{localStorage.setItem('metro-mogul-v1',JSON.stringify(state));toast('Progress saved')};
-function tick(){const now=Date.now(),dt=Math.min((now-last)/1000,1);last=now;const income=totalIncome();state.cash+=income*dt;state.tourists+=income/12*dt;render();if(now-lastSave>5000){localStorage.setItem('metro-mogul-v1',JSON.stringify(state));lastSave=now}requestAnimationFrame(tick)}render();tick();
-</script>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="game.js" defer></script>
 </body>
 </html>
