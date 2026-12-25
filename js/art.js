@@ -816,3 +816,130 @@ export function deviceArt(type, activeFaults = [], opts = {}) {
   }
   return `<svg class="device-svg ${ready ? 'is-ready' : ''}" viewBox="0 0 360 280" role="img" aria-label="${DEVICES[type]?.name || 'Device'}">${base}${ready ? readySparkles() : ''}${badges}</svg>`;
 }
+
+/* ------------------------------------------------------------------ */
+/* Customer characters                                                */
+/* ------------------------------------------------------------------ */
+/* Full-body customer standing at the counter. Gender & pose change
+ * with patience state: waiting / worried / impatient / happy. */
+const SKIN = ['#f4ead9', '#e8cfa3', '#d4a874', '#b9875c', '#8d5e3c'];
+const HAIR_MALE = ['#3d352c', '#5a4a3e', '#8d6e63', '#5d4037', '#263238'];
+const HAIR_FEMALE = ['#d4a373', '#8d6e63', '#4e342e', '#6d4c41', '#263238'];
+const CLOTHES = ['#ff8a3c', '#5fe3c4', '#ffd166', '#a9b4ff', '#ff7b6e', '#b5a5ff', '#ffc55c', '#8fd3ff'];
+const SEXES = { any: 0, male: 1, female: 2 };
+
+function randColor(seed, arr) {
+  return arr[Math.abs(hashStr(String(seed))) % arr.length];
+}
+
+function face(sx, sy, state, gender) {
+  let leftEye, rightEye, mouth, brows, blush;
+  if (state === 'happy') {
+    leftEye = `<path d="M${sx - 11} ${sy - 1}Q${sx - 8} ${sy + 2} ${sx - 5} ${sy - 1}" fill="none" stroke="#1a120c" stroke-width="2.4" stroke-linecap="round"/>`;
+    rightEye = `<path d="M${sx + 5} ${sy - 1}Q${sx + 8} ${sy + 2} ${sx + 11} ${sy - 1}" fill="none" stroke="#1a120c" stroke-width="2.4" stroke-linecap="round"/>`;
+    mouth = `<path d="M${sx - 9} ${sy + 8}Q${sx} ${sy + 15} ${sx + 9} ${sy + 8}" fill="none" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>`;
+    blush = `<ellipse cx="${sx - 13}" cy="${sy + 4}" rx="6" ry="4" fill="#ff8a3c" opacity=".35"/><ellipse cx="${sx + 13}" cy="${sy + 4}" rx="6" ry="4" fill="#ff8a3c" opacity=".35"/>`;
+  } else if (state === 'impatient') {
+    leftEye = `<rect x="${sx - 10}" y="${sy - 1}" width="5" height="2" rx="1" fill="#1a120c"/>`;
+    rightEye = `<rect x="${sx + 5}" y="${sy - 1}" width="5" height="2" rx="1" fill="#1a120c"/>`;
+    mouth = `<path d="M${sx - 6} ${sy + 9}L${sx} ${sy + 5}L${sx + 6} ${sy + 9}" fill="none" stroke="#1a120c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    brows = `<path d="M${sx - 13} ${sy - 9}Q${sx - 8} ${sy - 13} ${sx - 3} ${sy - 9}" fill="none" stroke="#1a120c" stroke-width="2.2" stroke-linecap="round"/><path d="M${sx + 3} ${sy - 9}Q${sx + 8} ${sy - 13} ${sx + 13} ${sy - 9}" fill="none" stroke="#1a120c" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (state === 'worried') {
+    leftEye = `<circle cx="${sx - 8}" cy="${sy}" r="2.6" fill="#1a120c"/>`;
+    rightEye = `<circle cx="${sx + 8}" cy="${sy}" r="2.6" fill="#1a120c"/>`;
+    mouth = `<path d="M${sx - 7} ${sy + 9}L${sx - 2} ${sy + 12}L${sx + 3} ${sy + 9}" fill="none" stroke="#1a120c" stroke-width="2.6" stroke-linecap="round"/>`;
+    brows = `<path d="M${sx - 14} ${sy - 10}Q${sx - 8} ${sy - 6} ${sx - 2} ${sy - 10}" fill="none" stroke="#1a120c" stroke-width="2.2" stroke-linecap="round"/><path d="M${sx + 2} ${sy - 10}Q${sx + 8} ${sy - 6} ${sx + 14} ${sy - 10}" fill="none" stroke="#1a120c" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else {
+    // waiting: calm neutral
+    leftEye = `<circle cx="${sx - 8}" cy="${sy}" r="2.6" fill="#1a120c"/>`;
+    rightEye = `<circle cx="${sx + 8}" cy="${sy}" r="2.6" fill="#1a120c"/>`;
+    mouth = `<path d="M${sx - 6} ${sy + 8}L${sx} ${sy + 11}L${sx + 6} ${sy + 8}" fill="none" stroke="#1a120c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  return `<g transform="translate(${sx - 22} ${sy - 26})">${leftEye}${rightEye}${mouth}${brows}${blush}</g>`;
+}
+
+function hair(sx, sy, gender, seed) {
+  const isMale = gender === 'male' || (gender === 'any' && Math.abs(hashStr(seed + 'g')) % 2 === 0);
+  const color = randColor(seed, isMale ? HAIR_MALE : HAIR_FEMALE);
+  if (isMale) {
+    // short hair
+    return `<path d="M${sx - 18} ${sy - 24}Q${sx - 6} ${sy - 34} ${sx + 6} ${sy - 24}T${sx + 18} ${sy - 24}L${sx + 18} ${sy - 10}Q${sx + 12} ${sy - 6} ${sx} ${sy - 4}Q${sx - 12} ${sy - 6} ${sx - 18} ${sy - 10}Z" fill="${color}"/><path d="M${sx - 16} ${sy - 20}L${sx - 16} ${sy - 10}M${sx} ${sy - 28}L${sx} ${sy - 12}M${sx + 16} ${sy - 20}L${sx + 16} ${sy - 10}" stroke="${color}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
+  }
+  // longer hair / ponytail
+  return `<path d="M${sx - 20} ${sy - 20}Q${sx - 8} ${sy - 36} ${sx + 4} ${sy - 22}T${sx + 20} ${sy - 20}L${sx + 20} ${sy + 14}Q${sx + 14} ${sy + 20} ${sx} ${sy + 16}Q${sx - 14} ${sy + 20} ${sx - 20} ${sy + 14}Z" fill="${color}"/><path d="M${sx - 16} ${sy - 14}L${sx - 16} ${sy - 4}M${sx} ${sy - 22}L${sx} ${sy - 6}M${sx + 16} ${sy - 14}L${sx + 16} ${sy - 4}" stroke="${color}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
+}
+
+export function customerArt(seed, gender = 'any', state = 'waiting', deviceLabel = '') {
+  const cx = 110, cy = 150; // center of customer in viewBox
+  const skin = randColor(seed, SKIN);
+  const clothes = randColor(seed + 'c', CLOTHES);
+  const g = SEXES[gender] || 0;
+  const isMale = gender === 'male' || (gender === 'any' && Math.abs(hashStr(seed + 'g')) % 2 === 0);
+  const allFixed = state === 'happy';
+  const impatient = state === 'impatient';
+  const worried = state === 'worried';
+
+  const say = state === 'happy' ? 'Thank you so much!' : state === 'impatient' ? 'Is it done yet…?' : state === 'worried' ? 'I really need this back.' : 'Hope you can fix it!';
+  const gradId = `cus-shade-${nid('g')}`;
+
+  return `
+    <svg class="customer-svg ${state}" viewBox="0 0 220 300" role="img" aria-label="Customer">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${clothes}"/><stop offset="1" stop-color="${clothes}dd"/></linearGradient>
+      </defs>
+      <!-- shadow -->
+      <ellipse cx="${cx}" cy="262" rx="52" ry="14" fill="#0a0806" opacity=".35"/>
+      <!-- legs -->
+      <rect x="${cx - 22}" y="188" width="20" height="52" rx="6" fill="#3d3228"/><rect x="${cx + 2}" y="188" width="20" height="52" rx="6" fill="#3d3228"/>
+      ${impatient ? `<path d="M${cx - 12} 242Q${cx} 252 ${cx + 12} 242" fill="none" stroke="#1a120c" stroke-width="3" stroke-linecap="round"/><ellipse cx="${cx}" cy="250" rx="10" ry="3" fill="#1a120c" opacity=".6"/>` : ''}
+      <!-- shoes -->
+      <rect x="${cx - 24}" y="238" width="24" height="12" rx="4" fill="#1a120c"/><rect x="${cx}" y="238" width="24" height="12" rx="4" fill="#1a120c"/>
+      <!-- torso -->
+      <path d="M${cx - 30} 118L${cx - 16} 188L${cx + 16} 188L${cx + 30} 118Z" fill="url(#${gradId})" stroke="#2e251d" stroke-width="2"/>
+      <rect x="${cx - 22}" y="114" width="44" height="10" rx="4" fill="#1a120c"/>
+      <!-- collar -->
+      <path d="M${cx - 14} 118L${cx} 108L${cx + 14} 118" fill="#fff" opacity=".9"/>
+      <!-- arms -->
+      ${allFixed ? `
+        <!-- happy: hands clasped -->
+        <path d="M${cx - 26} 130Q${cx - 10} 142 ${cx} 142T${cx + 26} 130" fill="none" stroke="#1a120c" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M${cx - 8} 138L${cx - 16} 148L${cx - 8} 158" fill="none" stroke="#1a120c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M${cx + 8} 138L${cx + 16} 148L${cx + 8} 158" fill="none" stroke="#1a120c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      ` : worried ? `
+        <!-- worried: hand to chin -->
+        <path d="M${cx - 30} 132L${cx - 8} 138" fill="none" stroke="${skin}" stroke-width="14" stroke-linecap="round"/>
+        <path d="M${cx - 8} 138L${cx - 6} 124Q${cx - 4} 116 ${cx + 6} 116L${cx + 10} 132" fill="none" stroke="${skin}" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="${cx - 4}" cy="120" r="8" fill="${skin}"/>
+      ` : impatient ? `
+        <!-- impatient: arms crossed -->
+        <path d="M${cx - 34} 130L${cx + 4} 142M${cx + 34} 130L${cx - 4} 142" fill="none" stroke="${skin}" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="${cx - 28}" cy="128" r="7" fill="${skin}"/><circle cx="${cx + 28}" cy="128" r="7" fill="${skin}"/>
+      ` : `
+        <!-- waiting: holding device / relaxed -->
+        <path d="M${cx - 32} 134Q${cx - 20} 150 ${cx - 8} 146M${cx + 32} 134Q${cx + 20} 150 ${cx + 8} 146" fill="none" stroke="${skin}" stroke-width="14" stroke-linecap="round"/>
+        <rect x="${cx - 14}" y="138" width="28" height="14" rx="4" fill="#2d2d2d"/>
+        <rect x="${cx - 12}" y="142" width="24" height="6" rx="2" fill="#1a120c"/>
+      `}
+      <!-- neck -->
+      <rect x="${cx - 6}" y="100" width="12" height="20" rx="4" fill="${skin}"/>
+      <!-- head -->
+      <circle cx="${cx}" cy="92" r="26" fill="${skin}"/>
+      <circle cx="${cx}" cy="92" r="26" fill="none" stroke="#5d4037" stroke-width="2" opacity=".5"/>
+      ${hair(cx, 70, gender, seed)}
+      ${face(cx, 86, state, gender)}
+      <!-- ears -->
+      <circle cx="${cx - 28}" cy="92" r="5" fill="${skin}"/><circle cx="${cx + 28}" cy="92" r="5" fill="${skin}"/>
+      ${!isMale ? `<path d="M${cx + 24} 96L${cx + 30} 100" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/>` : ''}
+      <!-- speech bubble -->
+      <g class="speech-bubble" style="opacity:${state === 'waiting' || state === 'happy' ? 1 : .85}">
+        <path d="M40 62Q30 62 30 72L30 102Q30 112 40 112L100 112Q110 112 110 102L110 72Q110 62 100 62Z" fill="#fff" stroke="#8a6d3b" stroke-width="2"/>
+        <path d="M46 70L56 64L62 72" fill="#fff" stroke="#8a6d3b" stroke-width="2"/>
+        <text x="70" y="82" font-family="'DM Sans', sans-serif" font-size="10" font-weight="700" fill="#3a2a1d" text-anchor="middle">${escText(say)}</text>
+      </g>
+      <g class="customer-blush" opacity=".5"></g>
+    </svg>`;
+}
+
+function escText(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}

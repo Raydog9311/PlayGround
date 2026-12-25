@@ -256,6 +256,36 @@
 .ready-sparkles { animation: twinkle 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .ghost-taps { animation: ghostTap 2.4s ease-in-out infinite; }
 
+/* ---- Customer at the counter ---- */
+.bench-stage {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+  padding: 40px 6% 132px; gap: 34px; pointer-events: none;
+}
+.device-wrap-art { position: relative; width: min(52%, 420px); max-height: 100%; display: flex; align-items: center; justify-content: center; animation: deviceIn .5s cubic-bezier(.2, .9, .3, 1.15) both; }
+.customer-panel { flex: none; width: min(170px, 34vw); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto; animation: customerIn .55s cubic-bezier(.2, .9, .3, 1.15) both; }
+.customer-svg { width: 100%; height: auto; filter: drop-shadow(0 16px 24px rgba(0, 0, 0, .45)); }
+.customer-name { font-family: var(--display); font-weight: 800; font-size: 15px; color: #ffe9d0; letter-spacing: -.01em; text-align: center; }
+.customer-state {
+  font-family: var(--mono); font-weight: 700; font-size: 8.5px; letter-spacing: 1.4px; text-transform: uppercase;
+  text-align: center; padding: 5px 10px; border-radius: 99px; white-space: nowrap;
+}
+.customer-state.waiting { background: rgba(95, 227, 196, .14); color: #9df3df; border: 1px solid rgba(95, 227, 196, .3); }
+.customer-state.worried { background: rgba(255, 209, 102, .14); color: #ffd166; border: 1px solid rgba(255, 209, 102, .35); }
+.customer-state.impatient { background: rgba(255, 123, 110, .14); color: #ff7b6e; border: 1px solid rgba(255, 123, 110, .4); }
+.customer-state.happy { background: rgba(156, 223, 208, .14); color: var(--mint); border: 1px solid rgba(95, 227, 196, .45); }
+@keyframes customerIn { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 1360px) {
+  .bench-stage { padding: 30px 6% 112px; gap: 22px; }
+  .device-wrap-art { width: min(55%, 360px); }
+  .customer-panel { width: min(150px, 32vw); }
+}
+@media (max-width: 1060px) {
+  .bench-stage { flex-direction: column; padding: 20px 10px 90px; gap: 16px; }
+  .device-wrap-art { width: min(80%, 340px); }
+  .customer-panel { width: min(140px, 40vw); }
+}
+
 .scan-overlay { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
 .scan-overlay.is-on { opacity: 1; }
 .scan-beam {
