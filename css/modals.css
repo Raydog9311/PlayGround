@@ -261,6 +261,39 @@
 .confirm-modal p { font-size: 13px; line-height: 1.5; color: #b8a28c; max-width: 350px; }
 .confirm-actions { display: flex; justify-content: center; gap: 9px; margin-top: 17px; flex-wrap: wrap; }
 
+/* ---------- Staff / job offers ---------- */
+.staff-modal { width: min(940px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; }
+.staff-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.staff-section { display: flex; flex-direction: column; gap: 10px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sec-count { font-family: var(--mono); font-size: 9px; letter-spacing: .6px; text-transform: uppercase; color: #a9927c; }
+.staff-list, .offer-list { display: flex; flex-direction: column; gap: 8px; }
+.staff-card, .offer-card {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+  background: linear-gradient(180deg, #2e231a, #291f17); border: 1px solid #3f3024; border-radius: 14px;
+}
+.offer-card.is-unaffordable { opacity: .62; border-color: #3d3228; }
+.staff-avatar, .offer-avatar { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: #1b1410; border: 1px solid #4a3828; flex: none; }
+.staff-avatar .avatar, .offer-avatar .avatar { width: 100%; height: 100%; border-radius: 0; display: block; }
+.staff-info { flex: 1; min-width: 0; }
+.staff-name { display: flex; align-items: baseline; gap: 7px; font-size: 13.5px; font-weight: 800; color: #fff2e1; }
+.staff-role { font-size: 10.5px; font-weight: 700; color: var(--mint); text-transform: uppercase; letter-spacing: .4px; }
+.staff-wage { font-size: 11.5px; color: #e8d6c2; margin-top: 2px; }
+.staff-wage .ico { width: 12px; height: 12px; }
+.staff-seats { font-size: 10px; color: #a9927c; margin-top: 2px; }
+.staff-seats .ico { width: 11px; height: 11px; }
+.offer-info { flex: 1; min-width: 0; }
+.offer-name { display: flex; align-items: baseline; gap: 7px; font-size: 13px; font-weight: 800; color: #fff2e1; }
+.offer-role { font-size: 10px; font-weight: 700; color: var(--orange-2); text-transform: uppercase; letter-spacing: .4px; }
+.offer-desc { font-size: 11px; color: #b8a28c; margin-top: 3px; line-height: 1.4; }
+.offer-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex: none; }
+.offer-cost { font-family: var(--display); font-weight: 800; font-size: 13px; color: #ffd166; }
+.offer-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.staff-wages-note { font-size: 11px; color: #a9927c; padding-top: 4px; border-top: 1px solid rgba(80, 58, 42, .4); }
+.empty-note { grid-column: 1 / -1; padding: 14px; text-align: center; color: #8d7a68; font-size: 12px; border: 1px dashed #4a3828; border-radius: 12px; background: #251c14; }
+
+.btn-soft.btn-sm, .btn-ghost.btn-sm, .btn-primary.btn-sm { padding: 6px 10px; font-size: 12px; }
+
 @media (max-height: 760px) {
   .summary-head { padding-top: 16px; }
   .summary-head h2 { font-size: 28px; }
