@@ -143,3 +143,12 @@
   .mg-solder-scene { height: 156px; }
   .mg-replace-stage { min-height: 0; }
 }
+
+@media (max-width: 720px) {
+  .create-top { flex-direction: column; align-items: stretch; gap: 12px; }
+  .create-avatar-preview { width: 84px; height: 84px; border-radius: 18px; align-self: center; }
+  .create-avatar-preview .avatar { width: 64px; height: 64px; }
+  .create-bgs { grid-template-columns: 1fr; }
+  .create-actions .btn { width: 100%; justify-content: center; }
+  .field input { font-size: 16px; }
+}

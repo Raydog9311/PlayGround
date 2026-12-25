@@ -1,12 +1,12 @@
 // FIXWIRE — game state, ticket generation, economy
 import {
-  DEVICES, FAULTS, PARTS, UPGRADES, RANKS, CUSTOMERS,
+  DEVICES, FAULTS, PARTS, UPGRADES, RANKS, CUSTOMERS, BACKGROUNDS,
   GOAL_TARGET, GOAL_BONUS, DIAG_FEE, DAY_LENGTH, START_CASH, START_REP, START_PARTS,
 } from './data.js';
 import { hashStr } from './art.js';
 
 export const SAVE_KEY = 'fixwire_save_v2';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const money = (n) => {
@@ -25,9 +25,11 @@ export const ACTION_LABELS = {
   burnt_fuse: 'Replace fuse', frayed_cord: 'Replace power cord', bad_switch: 'Replace switch',
   burnt_heating_element: 'Replace heating element', burnt_motor: 'Rewind motor', worn_brushes: 'Replace motor brushes',
   seized_gear: 'Replace drive gear', control_board: 'Replace control board', door_latch: 'Fit door latch',
-  water_valve: 'Replace water valve',
+  water_valve: 'Replace water valve', dead_psu: 'Replace power supply', dead_gpu: 'Reflow graphics board',
+  overheating_cpu: 'Service CPU cooling', dead_disc_drive: 'Replace disc drive', controller_drift: 'Fit analog stick',
+  corrupt_os: 'Reflash system',
 };
-export const PART_ICON = { fuse: 'fuse', cord: 'cord', switch: 'switch', element: 'element', motor: 'motor', brushes: 'brushes', gear: 'gear', board: 'board', valve: 'valve' };
+export const PART_ICON = { fuse: 'bolt', cord: 'chip', switch: 'target', element: 'flame', motor: 'gear', brushes: 'brush', gear: 'gear', board: 'board', valve: 'drop', psu: 'bolt', cooling: 'fan', disc: 'disc', stick: 'stick' };
 
 export let state = null;
 
@@ -51,7 +53,12 @@ export function newGameState() {
       repStart: START_REP, rankStart: 0,
     },
     closing: false, dayOver: false, lastSummary: null,
-    settings: { sound: true }, meta: { greeted: false },
+    settings: { sound: true },
+    meta: {
+      greeted: false, created: false,
+      playerName: 'Rookie', shopName: 'Fixwire',
+      background: 'tinkerer', avatarSeed: 'Fix',
+    },
   };
 }
 
@@ -90,6 +97,24 @@ export function saveState() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* storage may be unavailable */ }
 }
 export function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* noop */ } }
+
+export function createCharacter({ playerName = 'Rookie', shopName = 'Fixwire', background = 'tinkerer', avatarSeed = 'Fix' } = {}) {
+  if (!state) return null;
+  const bg = BACKGROUNDS.find((b) => b.id === background) || BACKGROUNDS[0];
+  const cleanName = String(playerName).trim().slice(0, 20) || 'Rookie';
+  const cleanShop = String(shopName).trim().slice(0, 22) || 'Fixwire';
+  state.meta.playerName = cleanName;
+  state.meta.shopName = cleanShop;
+  state.meta.background = bg.id;
+  state.meta.avatarSeed = String(avatarSeed).slice(0, 20) || cleanName;
+  state.meta.created = true;
+  const granted = {};
+  for (const [id, n] of Object.entries(bg.bonus?.parts || {})) {
+    state.parts[id] = (state.parts[id] || 0) + n;
+    granted[id] = n;
+  }
+  return { bg, granted };
+}
 
 export function rankInfo(total) {
   let index = 0;

@@ -49,6 +49,10 @@ export const PARTS = {
     name: 'Disc drive', price: 30, short: 'Drive', tone: '#b5a5ff',
     desc: 'Optical drive mechanisms and lasers for consoles and PC drives.',
   },
+  stick: {
+    name: 'Analog stick', price: 14, short: 'Stick', tone: '#a9b4ff',
+    desc: 'Thumbstick modules and hall-effect sensors for game controllers.',
+  },
 };
 
 export const FAULTS = {
@@ -152,6 +156,66 @@ export const FAULTS = {
       'There’s a puddle under the dishwasher every morning.',
     ],
   },
+  dead_psu: {
+    name: 'Dead power supply', partName: 'Power supply', symptom: 'No lights, won’t POST',
+    game: 'replace', part: 'psu', labor: 34, diff: 3, icon: 'psu', tone: '#ff5e5e',
+    tech: 'Swap the failed PSU and test every voltage rail.',
+    complaints: [
+      'The PC is completely dead — fans don’t even twitch.',
+      'There was a pop and a burnt smell, and now nothing turns on.',
+      'It shuts off the instant I hit the power button.',
+    ],
+  },
+  dead_gpu: {
+    name: 'Dead graphics card', partName: 'Control board', symptom: 'No video, graphical artifacts',
+    game: 'solder', part: 'board', labor: 46, diff: 4, icon: 'gpu', tone: '#ff7b6e',
+    tech: 'Reflow or replace the GPU board and re-seat the cooler.',
+    complaints: [
+      'The fans spin, but there’s no picture on the screen.',
+      'I get rainbow squares all over my games before it freezes.',
+      'It worked fine until I tried to max the settings.',
+    ],
+  },
+  overheating_cpu: {
+    name: 'Overheating CPU', partName: 'CPU cooling kit', symptom: 'Shuts down under load',
+    game: 'clean', part: 'cooling', labor: 26, diff: 2, icon: 'fan', tone: '#8fd3ff',
+    tech: 'Clear the heatsink, re-paste the CPU and reseat the fan.',
+    complaints: [
+      'It runs for five minutes then just shuts off with a click.',
+      'The fans sound like a turbine and the case gets hot enough to cook on.',
+      'Any game I open crashes the whole machine after a minute.',
+    ],
+  },
+  dead_disc_drive: {
+    name: 'Faulty disc drive', partName: 'Disc drive', symptom: 'Discs won’t read, grinding',
+    game: 'replace', part: 'disc', labor: 30, diff: 2, icon: 'disc', tone: '#b5a5ff',
+    tech: 'Swap the disc mechanism and clean the lens rail.',
+    complaints: [
+      'It grinds and grumbles, then says “no disc” every time.',
+      'My games won’t load at all anymore — the tray just spins.',
+      'The disc comes out scratched and it never reads the label.',
+    ],
+  },
+  controller_drift: {
+    name: 'Drifting controller', partName: 'Analog stick', symptom: 'Character walks on its own',
+    game: 'replace', part: 'stick', labor: 24, diff: 2, icon: 'stick', tone: '#a9b4ff',
+    tech: 'Fit a fresh hall-effect stick module and recalibrate.',
+    complaints: [
+      'My character keeps wandering left when I’m not touching it.',
+      'The camera spins in circles no matter what I do.',
+      'The aim drifts off target whenever I let go of the stick.',
+    ],
+  },
+  corrupt_os: {
+    name: 'Corrupted system', partName: null, symptom: 'Boot loop, stuck on logo',
+    game: 'flash', part: null, labor: 30, diff: 2, icon: 'chip', tone: '#a9b4ff',
+    tech: 'Reflash the firmware and verify the boot partition.',
+    complaints: [
+      'It’s stuck on the logo screen doing the boot-loop thing.',
+      'It froze during an update and now it won’t get past the splash screen.',
+      'The screen keeps flashing the logo, dying, and starting over.',
+    ],
+  },
 };
 
 export const DEVICES = {
@@ -165,10 +229,20 @@ export const DEVICES = {
     models: ['Cordless Drill', 'Orbital Sander', 'Circular Saw', 'Angle Grinder'],
     faults: ['burnt_motor', 'worn_brushes', 'frayed_cord', 'bad_switch', 'seized_gear'],
   },
+  desktop_pc: {
+    name: 'Desktop PC', unlockAt: 5, baseFee: 24, accent: '#8fd3ff',
+    models: ['Tower Rig', 'Office Mini', 'Gaming Battlestation', 'Workstation'],
+    faults: ['dead_psu', 'dead_gpu', 'overheating_cpu', 'corrupt_os', 'control_board'],
+  },
   kitchen_appliance: {
     name: 'Kitchen Appliance', unlockAt: 6, baseFee: 20, accent: '#8fd3ff',
     models: ['Microwave', 'Rice Cooker', 'Coffee Maker', 'Slow Cooker'],
     faults: ['burnt_fuse', 'burnt_heating_element', 'bad_switch', 'control_board', 'door_latch'],
+  },
+  game_console: {
+    name: 'Game Console', unlockAt: 8, baseFee: 22, accent: '#ff8b7b',
+    models: ['Orbit Deck', 'PixelPal Advance', 'Nova Switch', 'Blaze Go'],
+    faults: ['dead_disc_drive', 'controller_drift', 'overheating_cpu', 'corrupt_os', 'burnt_fuse'],
   },
   major_appliance: {
     name: 'Major Appliance', unlockAt: 10, baseFee: 28, accent: '#5fe3c4',
@@ -252,6 +326,14 @@ export const END_MINUTES = 18 * 60;
 export const START_CASH = 40;
 export const START_REP = 2.0;
 
-export const START_PARTS = { fuse: 3, cord: 2, switch: 2, element: 1, motor: 0, brushes: 1, gear: 1, board: 0, valve: 0 };
+export const START_PARTS = { fuse: 3, cord: 2, switch: 2, element: 1, motor: 0, brushes: 1, gear: 1, board: 0, valve: 0, psu: 0, cooling: 0, disc: 0, stick: 0 };
 
-export const PART_ORDER = ['fuse', 'cord', 'switch', 'element', 'motor', 'brushes', 'gear', 'board', 'valve'];
+export const PART_ORDER = ['fuse', 'cord', 'switch', 'element', 'motor', 'brushes', 'gear', 'board', 'valve', 'psu', 'cooling', 'disc', 'stick'];
+
+export const BACKGROUNDS = [
+  { id: 'tinkerer', name: 'Self-Taught Tinkerer', desc: 'You took apart your first toaster at nine. You know your way around a bench.', perk: '+1 starting fuse, +1 cord', bonus: { parts: { fuse: 1, cord: 1 } } },
+  { id: 'apprentice', name: 'Shop Apprentice', desc: 'You swept floors and watched a master work. You learned the trade the slow way.', perk: '+1 starting switch, +1 gear', bonus: { parts: { switch: 1, gear: 1 } } },
+  { id: 'tech', name: 'PC & Console Nerd', desc: 'You built your own PC and modded every console you own. Logic boards are home.', perk: '+1 starting board, +1 stick', bonus: { parts: { board: 1, stick: 1 } } },
+];
+
+export const AVATAR_SEEDS = ['Fix', 'Wire', 'Volt', 'Spark', 'Amp', 'Ohm', 'Watt', 'Joule'];
