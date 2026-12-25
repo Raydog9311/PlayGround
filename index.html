@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#17120e" />
+  <meta name="description" content="Fixwire — a cozy electronics repair shop tycoon. Diagnose, unscrew, solder, scrub and reflash your way from curbside tinkerer to Fixwire Legend." />
+  <title>FIXWIRE — Electronics Repair Co.</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%23ff8a3c'/%3E%3Cpath d='M27.5 8.5 12.5 27h9.8l-2.2 12.5L35.5 21h-10z' fill='%2320150e'/%3E%3C/svg%3E" />
+  <link rel="preload" href="./assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Fixwire Electronics Repair Co.">
+        <span class="brand-mark" id="brandMark"></span>
+        <div class="brand-text">
+          <strong>FIXWIRE</strong>
+          <span>ELECTRONICS REPAIR CO.</span>
+        </div>
+      </div>
+
+      <div class="hud" role="status" aria-live="off">
+        <div class="hud-block hud-day">
+          <span class="hud-ico" id="hudClockIco"></span>
+          <div class="hud-info">
+            <span class="hud-label">DAY <b id="hudDay">1</b> <i>·</i> <span id="hudClock">9:00 AM</span></span>
+            <div class="clock-track" aria-hidden="true"><span id="hudClockFill"></span><i class="clock-mark" style="left:25%"></i><i class="clock-mark" style="left:50%"></i><i class="clock-mark" style="left:75%"></i></div>
+          </div>
+        </div>
+        <span class="hud-sep" aria-hidden="true"></span>
+        <div class="hud-block hud-cash" title="Cash on hand">
+          <span class="hud-ico hud-ico-cash" id="hudCashIco"></span>
+          <div class="hud-info">
+            <span class="hud-label">CASH ON HAND</span>
+            <strong class="hud-value" id="hudCash">$120</strong>
+          </div>
+        </div>
+        <span class="hud-sep" aria-hidden="true"></span>
+        <div class="hud-block hud-rep" title="Reputation &amp; rank">
+          <div class="hud-info">
+            <span class="hud-label">REPUTATION <i>·</i> <b id="hudRank">Curbside Tinkerer</b></span>
+            <div class="rep-row">
+              <span class="rep-stars" id="hudRepStars"></span>
+              <b id="hudRepNum">3.8</b>
+              <span class="rep-prog" title="Progress to next rank"><i id="hudRankFill"></i></span>
+              <small id="hudRankNext">0/5</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-shop" id="btnShop" type="button" title="Parts shelf &amp; shop upgrades">
+          <span class="btn-ico" id="btnShopIco"></span><span class="btn-txt">Supply shelf</span>
+        </button>
+        <button class="icon-btn" id="btnHelp" type="button" aria-label="How to play &amp; settings" title="How to play &amp; settings">
+          <span id="btnHelpIco"></span>
+        </button>
+        <button class="icon-btn" id="btnSound" type="button" aria-label="Toggle sound" title="Toggle sound">
+          <span id="btnSoundIco"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="queue-panel panel" aria-label="Walk-in queue">
+        <div class="panel-head queue-head">
+          <div>
+            <span class="eyebrow">WALK-IN QUEUE</span>
+            <h2>Today's tickets</h2>
+          </div>
+          <span class="count-pill" id="queueCount">0/3</span>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+        <div class="queue-foot" id="queueFoot"></div>
+      </aside>
+
+      <section class="bench-panel panel" id="benchPanel" aria-label="Repair workbench">
+        <div class="stage-decor" id="stageDecor" aria-hidden="true"></div>
+        <div class="bench-glow" aria-hidden="true"></div>
+        <div class="neon-sign" id="neonSign" aria-hidden="true">
+          <span class="neon-main">FIXWIRE</span>
+          <small>ELECTRONICS · EST. 1987</small>
+        </div>
+        <div class="stage-top">
+          <div class="stage-chip" id="stageChip"><i></i><span>BENCH 01 · OPEN</span></div>
+        </div>
+        <div class="device-wrap" id="deviceWrap"></div>
+        <div class="scan-overlay" id="scanOverlay" aria-hidden="true"></div>
+        <div class="idle-card" id="idleCard"></div>
+        <div class="bench-dock" id="benchDock"></div>
+        <div class="stage-stamp" id="stageStamp" aria-hidden="true"><span>FIXWIRE</span><small>QUALITY SERVICE</small></div>
+      </section>
+
+      <aside class="ticket-panel panel" id="ticketPanel" aria-label="Work order">
+        <div class="ticket-scroll" id="ticketScroll"></div>
+        <div class="ticket-foot" id="ticketFoot"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+
+  <div class="modal-layer" id="minigameModal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="mg-window" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
+      <header class="mg-head">
+        <div class="mg-head-left">
+          <span class="mg-kicker" id="mgKicker">REPAIR BENCH</span>
+          <h2 id="mgTitle">Repair</h2>
+          <p id="mgSub">Device</p>
+        </div>
+        <div class="mg-head-right">
+          <div class="mg-quality">
+            <span class="mg-quality-lab">WORK QUALITY</span>
+            <div class="mg-stars" id="mgStars"></div>
+          </div>
+          <div class="mg-timer"><span id="mgTimer">0:00</span><small>TIME</small></div>
+        </div>
+      </header>
+      <div class="mg-body" id="mgBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>

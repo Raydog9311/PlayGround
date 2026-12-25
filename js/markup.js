@@ -1,0 +1,637 @@
+// FIXWIRE — pure HTML/SVG markup builders
+import {
+  DEVICES, FAULTS, PARTS, PART_ORDER, UPGRADES, RANKS, DELIVERY_LINES,
+  GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
+} from './data.js';
+import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg } from './art.js';
+import {
+  state, rankInfo, invoiceBreakdown, deliveryNumbers, money, signedMoney, signedNum,
+  fmtPatience, patPct, seatCount, ACTION_LABELS, PART_ICON, getActive, findTicket, clamp, pick,
+} from './core.js';
+
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ------------------------------------------------------------------ */
+/* HUD                                                                 */
+/* ------------------------------------------------------------------ */
+export function repStarsMarkup(rep) {
+  const pct = clamp(rep / 5, 0, 1) * 100;
+  const row = (fill) => Array.from({ length: 5 }, () => starIcon(true)).join('');
+  return `<span class="rep-stars-base" aria-hidden="true"><span class="rep-row off">${row()}</span></span>
+    <span class="rep-stars-fill" style="width:${pct}%" aria-hidden="true"><span class="rep-row on">${row()}</span></span>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Workbench backdrop                                                  */
+/* ------------------------------------------------------------------ */
+export function stageDecorSvg() {
+  const screwdrivers = [
+    { x: 84, col: '#ff8a3c', len: 58 }, { x: 120, col: '#5fe3c4', len: 66 }, { x: 156, col: '#ffd166', len: 52 },
+  ].map((s) => `<g transform="translate(${s.x} 104)"><rect x="-5" y="0" width="10" height="${s.len}" rx="3" fill="#0f0b08" opacity=".35"/><rect x="-7" y="-4" width="14" height="36" rx="6" fill="${s.col}"/><rect x="-2.5" y="30" width="5" height="${s.len - 24}" rx="2" fill="#b9b2a5"/><path d="M-3 ${s.len + 4}h6v8h-6z" fill="#8f897d"/></g>`).join('');
+  const coils = [];
+  for (let i = 0; i < 7; i++) coils.push(`<path d="M${660 + i * 9} 388c6-16 14-16 20 0s-2 22-10 22" fill="none" stroke="#c2b5a2" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>`);
+  return `<svg viewBox="0 0 800 660" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sd-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34261b"/><stop offset=".7" stop-color="#2b1f16"/><stop offset="1" stop-color="#1e150f"/></linearGradient>
+      <pattern id="sd-peg" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="2.3" fill="#0c0805" opacity=".5"/><circle cx="12" cy="12" r=".8" fill="#8b6b4d" opacity=".25"/></pattern>
+      <linearGradient id="sd-desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3d27"/><stop offset=".28" stop-color="#3d2a1b"/><stop offset="1" stop-color="#1d130d"/></linearGradient>
+      <linearGradient id="sd-mat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#224640"/><stop offset="1" stop-color="#102622"/></linearGradient>
+      <pattern id="sd-grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#8de7d5" stroke-opacity=".16" stroke-width="1"/></pattern>
+      <radialGradient id="sd-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcd82" stop-opacity=".95"/><stop offset=".45" stop-color="#ffae54" stop-opacity=".38"/><stop offset="1" stop-color="#ffae54" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sd-shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b85a26"/><stop offset=".5" stop-color="#f0954b"/><stop offset="1" stop-color="#a84e22"/></linearGradient>
+      <linearGradient id="sd-mug" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dcccb2"/><stop offset=".6" stop-color="#f2e6d0"/><stop offset="1" stop-color="#b8a58a"/></linearGradient>
+    </defs>
+    <rect width="800" height="660" fill="#231911"/>
+    <rect width="800" height="318" fill="url(#sd-wall)"/>
+    <rect width="800" height="306" fill="url(#sd-peg)"/>
+    <rect x="0" y="298" width="800" height="20" fill="#1a120c"/>
+    <rect x="0" y="298" width="800" height="3" fill="#6d4c30" opacity=".55"/>
+    <rect x="16" y="20" width="12" height="280" fill="#1c130d" opacity=".7"/><rect x="772" y="20" width="12" height="280" fill="#1c130d" opacity=".7"/>
+
+    <!-- pegboard tools -->
+    <rect x="58" y="132" width="148" height="10" rx="5" fill="#5e4630"/>
+    <rect x="58" y="124" width="10" height="22" rx="3" fill="#3c2b1d"/><rect x="196" y="124" width="10" height="22" rx="3" fill="#3c2b1d"/>
+    ${screwdrivers}
+    <g transform="translate(196 62) rotate(12)" opacity=".85"><rect x="0" y="0" width="12" height="40" rx="5" fill="#e0665c"/><path d="M4 40v54h4V40z" fill="#a7a195"/><path d="M5 94h2v10H5z" fill="#7a756c"/></g>
+    <g transform="translate(214 92) rotate(24)" opacity=".8"><path d="M2 0c9 0 12 8 12 12v34c0 4-6 8-6 14s8 12 8 22" fill="none" stroke="#b9b2a5" stroke-width="4" stroke-linecap="round"/></g>
+
+    <!-- sticky note -->
+    <g transform="translate(250 54) rotate(-5)">
+      <rect x="2" y="3" width="86" height="68" rx="3" fill="#000" opacity=".25"/>
+      <rect width="86" height="68" rx="3" fill="#efd486"/>
+      <rect x="29" y="-7" width="28" height="14" fill="#f6ecd7" opacity=".7" transform="rotate(3 43 0)"/>
+      <text x="10" y="27" font-family="'Space Mono', monospace" font-weight="700" font-size="10" fill="#3b2a1c">IF IT&#39;S</text>
+      <text x="10" y="41" font-family="'Space Mono', monospace" font-weight="700" font-size="10" fill="#3b2a1c">BROKE,</text>
+      <text x="10" y="56" font-family="'Space Mono', monospace" font-weight="700" font-size="11" fill="#b3511f">FIX IT!</text>
+      <path d="M66 52c5 2 9 1 12-3" fill="none" stroke="#b3511f" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- right wall bits -->
+    <g opacity=".8"><circle cx="628" cy="68" r="24" fill="none" stroke="#5b6f7c" stroke-width="7"/><circle cx="628" cy="68" r="7" fill="#2a1d14"/><path d="M652 84c24 12 34 34 28 58-4 16-20 24-34 18" fill="none" stroke="#3c2b1d" stroke-width="5" stroke-linecap="round"/></g>
+    <g transform="translate(598 190)"><rect width="86" height="14" rx="4" fill="#5e4630"/><rect x="10" y="-30" width="16" height="30" rx="3" fill="#8a6a47"/><rect x="34" y="-42" width="18" height="42" rx="3" fill="#b8683a"/><rect x="64" y="-24" width="14" height="24" rx="3" fill="#4e7a73"/></g>
+
+    <!-- hanging lamp -->
+    <circle cx="400" cy="128" r="258" fill="url(#sd-glow)" opacity=".55"/>
+    <path d="M400 0v56" stroke="#0e0a07" stroke-width="5"/>
+    <rect x="388" y="16" width="24" height="14" rx="4" fill="#3a2b20"/>
+    <path d="M356 58h88l28 42H328Z" fill="url(#sd-shade)"/>
+    <path d="M356 58h88l6 9H350Z" fill="#ffbf76" opacity=".4"/>
+    <ellipse cx="400" cy="100" rx="44" ry="9" fill="#ffd695"/>
+    <circle cx="400" cy="106" r="18" fill="#ffe8bd"/>
+    <circle cx="400" cy="106" r="30" fill="#ffcf82" opacity=".55"/>
+
+    <!-- desk -->
+    <rect x="0" y="318" width="800" height="342" fill="url(#sd-desk)"/>
+    <rect x="0" y="318" width="800" height="4" fill="#7d5838" opacity=".6"/>
+    <path d="M0 380H800M0 462H800M0 568H800" stroke="#1e140e" stroke-width="2" opacity=".33"/>
+    <path d="M40 350c80-6 140 4 200 0M560 420c70-6 130 2 190-4M90 520c60-4 120 4 180 0" stroke="#6d4b30" stroke-width="1.5" fill="none" opacity=".28"/>
+    <ellipse cx="400" cy="470" rx="330" ry="150" fill="#ffb35c" opacity=".09"/>
+
+    <!-- anti-static mat -->
+    <polygon points="150,354 650,354 744,642 56,642" fill="#06100d" opacity=".4" transform="translate(0 9)"/>
+    <polygon points="150,354 650,354 744,642 56,642" fill="url(#sd-mat)" stroke="#427a6e" stroke-width="3"/>
+    <polygon points="164,366 636,366 722,628 78,628" fill="url(#sd-grid)" stroke="#7ee0cb" stroke-opacity=".22" stroke-width="1.5"/>
+    <g fill="#7ee0cb" opacity=".55"><circle cx="162" cy="364" r="4"/><circle cx="638" cy="364" r="4"/><circle cx="78" cy="628" r="4"/><circle cx="722" cy="628" r="4"/></g>
+    <text x="174" y="386" font-family="'Space Mono', monospace" font-weight="700" font-size="10" letter-spacing="2" fill="#8de7d5" opacity=".55">FIXWIRE · ANTI-STATIC BENCH 01</text>
+    <g transform="translate(400 540)" opacity=".14" stroke="#8de7d5" stroke-width="1.5" fill="none"><circle r="46"/><circle r="26"/><path d="M-62 0h124M0-62v124"/></g>
+
+    <!-- parts cup -->
+    <g transform="translate(74 350)">
+      <g transform="translate(12 0) rotate(-13)"><rect width="9" height="78" rx="4" fill="#e0a23e"/><rect x="2" y="-14" width="5" height="18" rx="2" fill="#c9c1b3"/></g>
+      <g transform="translate(36 0) rotate(8)"><rect width="8" height="86" rx="4" fill="#5fe3c4"/><rect x="1.5" y="-12" width="5" height="16" rx="2" fill="#c9c1b3"/></g>
+      <g transform="translate(58 0) rotate(19)"><rect width="7" height="70" rx="3.5" fill="#ff7b6e"/><path d="M2-10c3-8 10-8 12 0" fill="none" stroke="#c9c1b3" stroke-width="3"/></g>
+      <rect x="-4" y="58" width="76" height="96" rx="14" fill="url(#sd-mug)"/>
+      <ellipse cx="34" cy="58" rx="38" ry="10" fill="#c9b79c"/>
+      <ellipse cx="34" cy="58" rx="30" ry="7" fill="#2a1d15"/>
+      <path d="M72 84c26-4 26 44 0 40" fill="none" stroke="#d9c8ad" stroke-width="10"/>
+      <text x="34" y="118" text-anchor="middle" font-family="'Bricolage Grotesque', sans-serif" font-weight="800" font-size="27" fill="#3b2a1c">FIX</text>
+      <text x="34" y="132" text-anchor="middle" font-family="'Space Mono', monospace" font-weight="700" font-size="7.5" letter-spacing="1.5" fill="#8a6a4c">OR ELSE</text>
+    </g>
+
+    <!-- soldering station -->
+    <g transform="translate(648 372)">
+      <ellipse cx="64" cy="132" rx="70" ry="16" fill="#0b0806" opacity=".45"/>
+      <rect x="4" y="100" width="118" height="34" rx="10" fill="#3b3c46"/>
+      <rect x="4" y="100" width="118" height="9" rx="4" fill="#666878" opacity=".7"/>
+      <circle cx="24" cy="117" r="5" fill="#ff8a3c"/><rect x="38" y="113" width="46" height="8" rx="4" fill="#17171d"/>
+      ${coils.join('')}
+      <g transform="translate(34 0) rotate(26)"><rect x="0" y="0" width="20" height="56" rx="9" fill="#2f4f66"/><rect x="2" y="52" width="16" height="22" rx="4" fill="#e9dcc8"/><path d="M8 74h4l3 48h-10z" fill="#9a958c"/></g>
+      <rect x="110" y="104" width="34" height="20" rx="5" fill="#c9a45a" opacity=".85"/>
+    </g>
+
+    <!-- loose screws -->
+    <g fill="#cabfa9" opacity=".8"><circle cx="58" cy="540" r="5"/><circle cx="74" cy="552" r="3.5"/><circle cx="46" cy="564" r="4"/><rect x="84" y="532" width="20" height="5" rx="2.5" transform="rotate(24 94 534)"/><rect x="66" y="572" width="16" height="4" rx="2" transform="rotate(-18 74 574)"/></g>
+  </svg>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Queue                                                               */
+/* ------------------------------------------------------------------ */
+function queueCard(t) {
+  const active = t.id === state.activeId;
+  const pct = patPct(t);
+  const inv = invoiceBreakdown(t);
+  const urgent = pct < 24;
+  return `<article class="ticket-card ${active ? 'is-active' : ''} ${urgent ? 'is-urgent' : ''}" data-ticket="${t.id}" role="button" tabindex="0" aria-pressed="${active}" aria-label="Ticket ${t.no}, ${esc(t.model)} for ${esc(t.customer.name)}">
+    <span class="ticket-perf" aria-hidden="true"></span>
+    <div class="tc-top">
+      <span class="tc-no">No. ${t.no}</span>
+      <span class="tc-device">${DEVICES[t.device].name}</span>
+      ${active ? '<span class="tc-live"><i></i>ON BENCH</span>' : ''}
+    </div>
+    <div class="tc-main">
+      <div class="tc-info">
+        <h3>${esc(t.model)}</h3>
+        <div class="tc-cust">${avatarSvg(t.customer.seed, 22)}<span>${esc(t.customer.name)}</span></div>
+      </div>
+      <div class="tc-thumb">${deviceThumb(t.device)}</div>
+    </div>
+    <p class="tc-quote">“${esc(t.quote)}”</p>
+    <div class="tc-bottom">
+      <div class="tc-pat">
+        <span class="tc-pat-lab">${icon('clock')}<span data-pat-text="${t.id}">${fmtPatience(t.patience)}</span></span>
+        <div class="tc-pat-bar"><i data-pat-bar="${t.id}" style="width:${pct}%"></i></div>
+      </div>
+      <span class="tc-price"><small>EST.</small>${money(inv.total)}</span>
+    </div>
+  </article>`;
+}
+
+export function queueListMarkup() {
+  const seats = seatCount();
+  const cards = state.queue.map(queueCard).join('');
+  let empties = '';
+  for (let i = state.queue.length; i < seats; i++) {
+    const isNext = i === state.queue.length;
+    empties += `<div class="empty-seat ${isNext ? 'is-next' : ''}">
+      <span class="es-ico">${icon(isNext ? 'walk' : 'clock')}</span>
+      <div><b>${isNext ? 'Next walk-in' : 'Open seat'}</b><small>${isNext ? (state.closing ? 'Closed for the day' : 'Arriving <span data-arrival>soon</span>') : 'Waiting for a customer'}</small></div>
+    </div>`;
+  }
+  const emptyNote = state.queue.length === 0 ? `<div class="queue-empty-note">${icon('info')} It's quiet… for now. New walk-ins arrive every ~25 seconds.</div>` : '';
+  return cards + emptyNote + empties;
+}
+
+export function queueFootMarkup() {
+  const fixed = state.today.fixed;
+  const met = fixed >= GOAL_TARGET;
+  return `<div class="goal-card ${met ? 'is-met' : ''}">
+      <div class="goal-top">
+        <span class="eyebrow">${icon('target')} TODAY'S GOAL</span>
+        <b>${Math.min(fixed, GOAL_TARGET)}/${GOAL_TARGET}</b>
+      </div>
+      <div class="goal-pips" aria-hidden="true">${Array.from({ length: GOAL_TARGET }, (_, i) => `<i class="${i < fixed ? 'on' : ''}"></i>`).join('')}</div>
+      <p>${met ? `Goal smashed! Bonus of ${money(GOAL_BONUS)} is in the till.` : `Fix ${GOAL_TARGET} devices today <span>+${money(GOAL_BONUS)} bonus</span>`}</p>
+    </div>
+    <div class="queue-meta">
+      <span class="qm-hours">${icon('clock')} Open 9 AM – 6 PM</span>
+      <button class="link-btn" id="btnCloseEarly" type="button" ${state.closing ? 'disabled' : ''}>${state.closing ? 'Closing time…' : 'Close shop early'}</button>
+    </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Bench                                                               */
+/* ------------------------------------------------------------------ */
+export function deviceStageMarkup(t, scanning) {
+  const active = t.faults.filter((f) => !f.fixed).map((f) => f.id);
+  const allFixed = active.length === 0;
+  return `<div class="device-art ${allFixed ? 'is-complete' : ''} ${scanning ? 'is-scanning' : ''}" data-device="${t.device}">
+    <div class="device-halo" aria-hidden="true"></div>
+    ${deviceArt(t.device, active)}
+  </div>`;
+}
+
+export function scanOverlayMarkup() {
+  return `<div class="scan-beam" aria-hidden="true"></div>
+    <div class="scan-grid" aria-hidden="true"></div>
+    <div class="scan-card">
+      <div class="scan-card-top"><span>${icon('scan')} FULL DIAGNOSTIC</span><b id="scanPct">0%</b></div>
+      <div class="scan-bar"><i id="scanFill"></i></div>
+      <div class="scan-steps">
+        <span class="is-on" data-scan-step="0">${icon('chip')} Power rail</span>
+        <span data-scan-step="1">${icon('board')} Board scan</span>
+        <span data-scan-step="2">${icon('target')} Sensors &amp; firmware</span>
+      </div>
+      <p class="scan-status" id="scanStep">Mapping the board…</p>
+    </div>`;
+}
+
+export function idleCardMarkup() {
+  const wait = Math.max(1, Math.ceil(state.nextArrival));
+  return `<div class="idle-inner">
+    <span class="idle-ico">${icon('ticket')}</span>
+    <span class="eyebrow">BENCH 01 · ALL QUIET</span>
+    <h2>The bench is clear.</h2>
+    <p>${state.closing ? 'The shutters are coming down for the day.' : 'Grab a coffee, wipe down the mat. The next walk-in is on their way.'}</p>
+    ${state.closing ? '' : `<div class="idle-arrival"><span class="idle-dot"></span>Next walk-in <b data-arrival>in ${wait}s</b></div>`}
+    <div class="idle-actions">
+      <button class="btn btn-primary" type="button" data-idle-action="shop">${icon('shop')} Browse supply shelf</button>
+      <button class="btn btn-ghost" type="button" data-idle-action="help">${icon('help')} How to play</button>
+    </div>
+  </div>`;
+}
+
+export function dockMarkup(t, scanning) {
+  if (!t) return '';
+  const fixed = t.faults.filter((f) => f.fixed).length;
+  const total = t.faults.length;
+  const allFixed = fixed === total;
+  const inv = invoiceBreakdown(t);
+  let kicker, title, btn, iconName = 'arrowRight', disabled = false;
+  if (scanning) {
+    kicker = 'DIAGNOSTIC RUNNING';
+    title = 'Reading the board, sensors and firmware…';
+    btn = `${icon('scan')} Scanning…`; disabled = true;
+  } else if (!t.revealed) {
+    kicker = 'STEP 1 OF 3 · DIAGNOSE';
+    title = `${total} suspicious fault${total === 1 ? '' : 's'} logged. Let’s find out what’s wrong.`;
+    btn = `${icon('scan')} Run full diagnostics`;
+  } else if (!allFixed) {
+    const next = t.faults.find((f) => !f.fixed);
+    const def = FAULTS[next.id];
+    kicker = `STEP 2 OF 3 · REPAIR · ${fixed}/${total} FIXED`;
+    title = `Next up: ${def.name}. ${ACTION_LABELS[next.id]} at your own pace.`;
+    btn = `${icon(def.icon)} ${ACTION_LABELS[next.id]}`; iconName = def.icon;
+  } else {
+    kicker = 'STEP 3 OF 3 · COLLECT';
+    title = allFixed && inv ? `All ${total} fault${total === 1 ? '' : 's'} fixed. Hand it over and get paid!` : '';
+    btn = `${icon('coin')} Hand back &amp; collect ${money(inv.total)}`;
+  }
+  return `<div class="dock-left">
+      <div class="dock-tools" aria-hidden="true">
+        <span class="${t.revealed ? 'on' : ''}">${icon('scan')}</span>
+        <em></em>
+        <span class="${fixed > 0 ? 'on' : ''}">${icon('wrench')}</span>
+        <em></em>
+        <span class="${allFixed ? 'on' : ''}">${icon('coin')}</span>
+      </div>
+      <div class="dock-copy">
+        <span class="dock-kicker">${kicker}</span>
+        <strong class="dock-title">${title}</strong>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg dock-btn" id="dockPrimary" type="button" data-action="primary" ${disabled ? 'disabled' : ''}>${btn}</button>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Ticket panel                                                        */
+/* ------------------------------------------------------------------ */
+export function ticketEmptyMarkup() {
+  return `<div class="ticket-empty">
+    <span class="eyebrow">WORK ORDER</span>
+    <div class="te-art">${icon('ticket')}</div>
+    <h2>No ticket on the bench.</h2>
+    <p>When a walk-in arrives, pick their ticket and follow the three beats of every Fixwire repair:</p>
+    <ol class="mini-steps">
+      <li><b>1</b><div><strong>Diagnose</strong><span>Run the scanner to expose every hidden fault.</span></div></li>
+      <li><b>2</b><div><strong>Repair</strong><span>Unscrew, scrub, solder or reflash — each fault is its own hands-on mini-game.</span></div></li>
+      <li><b>3</b><div><strong>Collect</strong><span>Hand the device back, get paid, and earn bigger tips for quick, clean work.</span></div></li>
+    </ol>
+    <div class="te-actions">
+      <button class="btn btn-ghost" type="button" data-idle-action="help">${icon('help')} How to play</button>
+      <button class="btn btn-soft" type="button" data-idle-action="shop">${icon('shop')} Supply shelf</button>
+    </div>
+  </div>`;
+}
+
+function faultRow(t, f, revealed) {
+  const def = FAULTS[f.id];
+  if (!revealed) {
+    return `<div class="fault-row is-locked">
+      <span class="fr-ic">${icon('lock')}</span>
+      <div class="fr-main"><div class="fr-title"><b>Unidentified fault</b></div><small>Hidden until you run diagnostics</small></div>
+      <span class="fr-locked-tag">???</span>
+    </div>`;
+  }
+  const part = def.part ? PARTS[def.part] : null;
+  const stock = part ? (state.parts[def.part] || 0) : 0;
+  if (f.fixed) {
+    return `<div class="fault-row is-fixed" data-fault="${f.id}">
+      <span class="fr-ic" style="--tone:${def.tone}">${icon(def.icon)}</span>
+      <div class="fr-main">
+        <div class="fr-title"><b>${def.name}</b><span class="fr-stars">${starsMarkup(f.quality, 3)}</span></div>
+        <small>${def.symptom}</small>
+        <div class="fr-meta"><span>${icon('check')} Fixed${part ? ` · ${def.partName} used` : ' · no part needed'}</span><i>·</i><span>${money(def.labor)} labour</span></div>
+      </div>
+      <span class="fr-check">${icon('check')}</span>
+    </div>`;
+  }
+  const needBuy = part && stock <= 0;
+  return `<div class="fault-row" data-fault="${f.id}">
+    <span class="fr-ic" style="--tone:${def.tone}">${icon(def.icon)}</span>
+    <div class="fr-main">
+      <div class="fr-title"><b>${def.name}</b></div>
+      <small>${def.symptom}</small>
+      <div class="fr-meta">
+        <span>${money(def.labor)} labour${part ? ` + ${money(part.price)} ${part.short.toLowerCase()}` : ' · no part needed'}</span>
+        ${part ? `<i>·</i><span class="${stock <= 0 ? 'is-out' : 'is-in'}">${stock > 0 ? `${stock} ${part.short.toLowerCase()} in stock` : 'out of stock — buy at cost'}</span>` : ''}
+      </div>
+    </div>
+    <button class="btn btn-fix ${needBuy ? 'is-buy' : ''}" type="button" data-action="repair" data-fault="${f.id}">
+      ${needBuy ? `${icon('cart')} Buy &amp; fix<small>${money(part.price)}</small>` : `Repair ${icon('arrowRight')}`}
+    </button>
+  </div>`;
+}
+
+export function ticketScrollMarkup(t) {
+  if (!t) return ticketEmptyMarkup();
+  const dev = DEVICES[t.device];
+  const revealed = t.revealed;
+  const fixed = t.faults.filter((f) => f.fixed).length;
+  const total = t.faults.length;
+  const allFixed = fixed === total;
+  const pct = patPct(t);
+  const stepState = allFixed ? 3 : revealed ? 2 : 1;
+  const stepCls = (n) => (n < stepState ? 'is-done' : n === stepState ? 'is-active' : '');
+  const stepIco = (n) => (n < stepState ? icon('check') : String(n));
+  return `<div class="ticket-head">
+      <div class="th-top">
+        <span class="eyebrow">WORK ORDER · <b>No. ${t.no}</b></span>
+        <span class="th-device-tag">${icon('wrench')} ${dev.name}</span>
+      </div>
+      <h2 class="th-model">${esc(t.model)}</h2>
+      <div class="th-cust">
+        ${avatarSvg(t.customer.seed, 36)}
+        <div class="th-cust-txt"><b>${esc(t.customer.name)}</b><small>Walk-in customer</small></div>
+        <div class="th-pat ${pct < 24 ? 'is-low' : ''}">
+          <div class="th-pat-top">${icon('clock')}<span>Patience</span><b data-pat-text="${t.id}">${fmtPatience(t.patience)}</b></div>
+          <div class="pat-track"><i data-pat-bar="${t.id}" style="width:${pct}%"></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="t-steps" aria-label="Repair progress">
+      <div class="t-step ${stepCls(1)}"><i>${stepIco(1)}</i><span>Diagnose</span></div>
+      <em class="${stepState > 1 ? 'is-on' : ''}"></em>
+      <div class="t-step ${stepCls(2)}"><i>${stepIco(2)}</i><span>Repair</span></div>
+      <em class="${stepState > 2 ? 'is-on' : ''}"></em>
+      <div class="t-step ${stepCls(3)}"><i>${stepIco(3)}</i><span>Collect</span></div>
+    </div>
+    <blockquote class="complaint">
+      <span class="cq" aria-hidden="true">“</span>
+      <p>${esc(t.quote)}</p>
+      <cite>— ${esc(t.customer.name.split(' ')[0])}, at the counter</cite>
+    </blockquote>
+    <div class="sec-head">
+      <span class="eyebrow">FAULT LOG</span>
+      <span class="sec-count">${revealed ? `${fixed}/${total} fixed` : `${total} to identify`}</span>
+    </div>
+    <div class="fault-list ${revealed ? '' : 'is-hidden'}">
+      ${t.faults.map((f) => faultRow(t, f, revealed)).join('')}
+    </div>
+    ${!revealed ? `<div class="diag-cta">
+      <span class="diag-ico">${icon('scan')}</span>
+      <div><b>Something’s not adding up.</b><small>Scan the device to uncover all ${total} faults before you pick up a tool.</small></div>
+      <button class="btn btn-mint" type="button" data-action="diagnose">Run diagnostics</button>
+    </div>` : ''}
+    ${allFixed ? `<div class="ready-banner">${icon('check')}<div><b>Running like new!</b><small>Hand it back at the dock to collect your invoice plus tip.</small></div></div>` : ''}`;
+}
+
+export function ticketFootMarkup(t) {
+  if (!t) return '';
+  const inv = invoiceBreakdown(t);
+  return `<div class="tf-total">
+      <div><span class="eyebrow">${t.revealed ? 'INVOICE TOTAL' : 'EST. INVOICE'}</span><small>${inv.bonus > 0 ? `Includes ${money(inv.bonus)} rank &amp; sign bonus` : 'Bench fee + labour + parts at cost'}</small></div>
+      <strong>${money(inv.total)}</strong>
+    </div>
+    <div class="tf-bar"><span>Paid on hand-back</span><span>Tip extra</span></div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Shop modal                                                          */
+/* ------------------------------------------------------------------ */
+export function shopMarkup(tab) {
+  const stockTotal = PART_ORDER.reduce((s, id) => s + (state.parts[id] || 0), 0);
+  const upTotal = Object.values(state.upgrades).reduce((s, v) => s + (v || 0), 0);
+  let inner;
+  if (tab === 'parts') {
+    inner = `<div class="parts-grid">${PART_ORDER.map((id) => {
+      const info = PARTS[id], stock = state.parts[id] || 0, can = state.cash >= info.price;
+      return `<article class="part-card">
+        <span class="part-ic" style="--tone:${info.tone}">${icon(PART_ICON[id])}</span>
+        <div class="part-main">
+          <div class="part-top"><h3>${info.name}</h3><span class="stock-pill ${stock === 0 ? 'is-out' : ''}">${stock} in stock</span></div>
+          <p>${info.desc}</p>
+        </div>
+        <div class="part-buy"><strong>${money(info.price)}</strong><button class="btn btn-buy" type="button" data-buy-part="${id}" ${can ? '' : 'disabled'}>${icon('plus')} Buy 1</button></div>
+      </article>`;
+    }).join('')}</div>
+    <div class="shop-note">${icon('info')} <span>Parts are charged at cost. Your profit comes from labour, rank bonuses and tips. Going over to the shelf doesn’t stop the clock.</span></div>`;
+  } else {
+    inner = `<div class="upgrade-grid">${Object.entries(UPGRADES).map(([key, up]) => {
+      const lvl = state.upgrades[key] || 0, maxed = lvl >= up.maxLevel;
+      const nextCost = maxed ? 0 : up.costs[lvl];
+      const can = !maxed && state.cash >= nextCost;
+      return `<article class="upgrade-card ${maxed ? 'is-maxed' : ''}">
+        <div class="up-head">
+          <span class="up-ic">${icon(up.icon)}</span>
+          <div class="up-title"><span class="up-tag">${up.tag}</span><h3>${up.name}</h3></div>
+          <div class="up-pips" aria-label="Level ${lvl} of ${up.maxLevel}">${Array.from({ length: up.maxLevel }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
+        </div>
+        <p class="up-desc">${up.desc}</p>
+        <div class="up-levels">
+          ${up.levelDesc.map((d, i) => `<div class="up-lvl ${i < lvl ? 'is-owned' : ''} ${i === lvl ? 'is-next' : ''}">
+            <span>LV ${i + 1}</span><p>${d}</p>${i < lvl ? `<i class="up-check">${icon('check')}</i>` : ''}
+          </div>`).join('')}
+        </div>
+        <button class="btn btn-upgrade ${!can && !maxed ? 'is-poor' : ''}" type="button" data-buy-upgrade="${key}" ${maxed || !can ? 'disabled' : ''}>
+          ${maxed ? `${icon('check')} Fully upgraded` : `${icon('bolt')} Upgrade to Lv ${lvl + 1} · ${money(nextCost)}`}
+        </button>
+      </article>`;
+    }).join('')}</div>
+    <div class="shop-note">${icon('info')} <span>Upgrades are permanent. Parts and upgrades are paid from cash on hand — the shop pauses while this window is open.</span></div>`;
+  }
+  return `<div class="modal-layer is-open" id="shopModal">
+    <div class="modal-backdrop" data-close="shop"></div>
+    <div class="modal shop-modal" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+      <header class="modal-head">
+        <div class="mh-title">
+          <span class="mh-ico">${icon('shop')}</span>
+          <div><span class="eyebrow">FIXWIRE SUPPLY CO.</span><h2 id="shopTitle">Parts shelf &amp; shop upgrades</h2></div>
+        </div>
+        <div class="mh-right">
+          <span class="modal-cash">${icon('coin')} <b>${money(state.cash)}</b></span>
+          <button class="icon-btn modal-x" type="button" data-close="shop" aria-label="Close shop">${icon('close')}</button>
+        </div>
+      </header>
+      <div class="shop-tabs" role="tablist">
+        <button class="shop-tab ${tab === 'parts' ? 'is-active' : ''}" type="button" role="tab" aria-selected="${tab === 'parts'}" data-shop-tab="parts">${icon('module')} Parts shelf <span>${stockTotal} in stock</span></button>
+        <button class="shop-tab ${tab === 'upgrades' ? 'is-active' : ''}" type="button" role="tab" aria-selected="${tab === 'upgrades'}" data-shop-tab="upgrades">${icon('sparkle')} Shop upgrades <span>${upTotal}/8 installed</span></button>
+      </div>
+      <div class="shop-scroll" id="shopScroll">${inner}</div>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Help modal                                                          */
+/* ------------------------------------------------------------------ */
+export function helpMarkup() {
+  const rk = rankInfo(state.totalFixed);
+  const soundOn = state.settings.sound !== false;
+  return `<div class="modal-layer is-open" id="helpModal">
+    <div class="modal-backdrop" data-close="help"></div>
+    <div class="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <header class="modal-head">
+        <div class="mh-title">
+          <span class="mh-ico">${icon('help')}</span>
+          <div><span class="eyebrow">THE FIXWIRE FIELD MANUAL</span><h2 id="helpTitle">How to run the shop</h2></div>
+        </div>
+        <div class="mh-right"><button class="icon-btn modal-x" type="button" data-close="help" aria-label="Close manual">${icon('close')}</button></div>
+      </header>
+      <div class="help-scroll">
+        <div class="help-steps">
+          <article><span class="hs-num">1</span><h3>${icon('scan')} Diagnose</h3><p>Select a walk-in ticket and hit <b>Run full diagnostics</b>. The scanner reveals every hidden fault — and timers pause while you work.</p></article>
+          <article><span class="hs-num">2</span><h3>${icon('wrench')} Repair</h3><p>Pick any fault and play its mini-game. Flawless work earns <b>3★</b>, which feeds into your tip. Parts come off the shelf or are bought at cost.</p></article>
+          <article><span class="hs-num">3</span><h3>${icon('coin')} Collect</h3><p>When every fault is fixed, <b>hand the device back</b> to collect the invoice and a tip. Customers who wait too long walk out and dent your reputation.</p></article>
+          <article><span class="hs-num">4</span><h3>${icon('sparkle')} Grow</h3><p>Spend profit on parts and upgrades, climb the ranks, and finish each day with your daily goal and rent covered. The clock runs 9 AM–6 PM.</p></article>
+        </div>
+        <div class="help-grid">
+          <section>
+            <h3>${icon('wrench')} Mini-game cheatsheet</h3>
+            <ul>
+              <li><b>Replace:</b> press &amp; hold each screw to loosen it, click the open bay, grab the new part, then hold the screws to seal it up.</li>
+              <li><b>Clean:</b> click &amp; drag the brush over every speck of grime. Don’t miss a corner.</li>
+              <li><b>Solder:</b> hold to heat. Let go when the needle sits in the green zone — too cold won’t flow, too hot ruins the pad.</li>
+              <li><b>Flash / Calibrate:</b> watch the pads light up, then repeat the pattern. Keys <kbd>1</kbd>–<kbd>4</kbd> work too.</li>
+            </ul>
+          </section>
+          <section>
+            <h3>${icon('coin')} Money, tips &amp; ranks</h3>
+            <ul>
+              <li>Invoices cover a diagnostic/bench fee, labour, and parts at cost, plus any rank or Neon Window Sign bonus.</li>
+              <li>Tips grow with 3★ work, fast turnarounds and the Customer Lounge.</li>
+              <li>Fix ${GOAL_TARGET} devices in a day for a ${money(GOAL_BONUS)} bonus. Rent is charged when you close up.</li>
+              <li>Every delivered device counts toward your next rank, from Curbside Tinkerer to Fixwire Legend.</li>
+            </ul>
+          </section>
+        </div>
+        <div class="rank-ladder">
+          ${RANKS.map((r, i) => `<div class="rank-step ${i === rk.index ? 'is-current' : ''} ${i < rk.index ? 'is-past' : ''}">
+            <span>${i < rk.index ? icon('check') : i + 1}</span><b>${r.name}</b><small>${r.at} ${r.at === 1 ? 'repair' : 'repairs'}</small>
+          </div>`).join('')}
+        </div>
+        <div class="help-settings">
+          <button class="btn btn-ghost btn-sm" type="button" data-help-action="sound">${icon(soundOn ? 'sound' : 'mute')} Sound: ${soundOn ? 'On' : 'Off'}</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-help-action="close">${icon('clock')} Close shop for today</button>
+          <button class="btn btn-ghost btn-sm btn-danger-ghost" type="button" data-help-action="reset">${icon('rotate')} Start fresh (erase save)</button>
+        </div>
+        <p class="help-foot">Progress saves automatically in this browser. Keys: <kbd>Enter</kbd> confirm · <kbd>Esc</kbd> close menus · <kbd>Space</kbd> hold the soldering iron, <kbd>1</kbd>–<kbd>4</kbd> tap code pads.</p>
+      </div>
+      <footer class="help-footbar"><button class="btn btn-primary btn-lg" type="button" data-close="help">${icon('check')} Got it — back to the bench</button></footer>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Delivery modal                                                      */
+/* ------------------------------------------------------------------ */
+export function deliveryMarkup(t, nums) {
+  const dev = DEVICES[t.device];
+  const qStars = Math.round(nums.avgQ);
+  const lines = DELIVERY_LINES[clamp(qStars, 1, 3)] || DELIVERY_LINES[2];
+  const quote = lines[(t.seq || 0) % lines.length];
+  const inv = nums.inv;
+  return `<div class="modal-layer is-open" id="deliveryModal">
+    <div class="modal delivery-modal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+      <div class="delivery-ribbon"><span>${icon('check')} REPAIR COMPLETE</span><span>TICKET No. ${t.no}</span></div>
+      <div class="delivery-cust">
+        ${avatarSvg(t.customer.seed, 66)}
+        <div class="delivery-say">
+          <b>${esc(t.customer.name)}</b>
+          <p>“${esc(quote)}”</p>
+        </div>
+      </div>
+      <div class="delivery-device">
+        <span class="dd-thumb">${deviceThumb(t.device)}</span>
+        <div class="dd-name"><h2 id="delTitle">${esc(t.model)}</h2><span>${dev.name} · ${t.faults.length} fault${t.faults.length === 1 ? '' : 's'} fixed</span></div>
+        <div class="dd-stars">${starsMarkup(qStars, 3, 'star-lg')}<small>${Math.round(nums.avgQ * 10) / 10}★ average work</small></div>
+      </div>
+      <div class="receipt">
+        <div class="receipt-head"><span>INVOICE · No. ${t.no}</span><span>PAID ON DELIVERY</span></div>
+        <div class="r-row"><span>Diagnostic &amp; bench fee</span><b>${money(inv.bench)}</b></div>
+        <div class="r-row"><span>Labour · ${t.faults.length} fault${t.faults.length === 1 ? '' : 's'}</span><b>${money(inv.labor)}</b></div>
+        <div class="r-row"><span>Parts at cost</span><b>${money(inv.parts)}</b></div>
+        ${inv.bonus > 0 ? `<div class="r-row is-plus"><span>Rank &amp; Neon Window Sign bonus</span><b>+${money(inv.bonus)}</b></div>` : ''}
+        <div class="r-row is-sub"><span>Invoice total</span><b>${money(inv.total)}</b></div>
+        <div class="r-row is-tip"><span>Tip <small>${nums.tipReason} · patience ${Math.round(nums.ratio * 100)}%</small></span><b>+${money(nums.tip)}</b></div>
+        ${nums.goalBonus > 0 ? `<div class="r-row is-tip"><span>Daily goal bonus <small>${GOAL_TARGET} devices fixed today</small></span><b>+${money(nums.goalBonus)}</b></div>` : ''}
+        <div class="r-total"><span>TOTAL</span><strong>${money(nums.total)}</strong></div>
+      </div>
+      <div class="delivery-meta">
+        <span>Reputation <b class="pos">+${nums.repDelta.toFixed(2)}</b></span>
+        <span>Daily goal <b>${Math.min(state.today.fixed + 1, GOAL_TARGET)}/${GOAL_TARGET}</b></span>
+        <span>Your 3★ work pays off in tips</span>
+      </div>
+      <button class="btn btn-primary btn-xl btn-collect" id="btnCollect" type="button" data-collect="${t.id}">Take payment ${money(nums.total)} ${icon('arrowRight')}</button>
+      <p class="delivery-fine">Cash is added to the till immediately. The next walk-in is waiting.</p>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Day summary modal                                                   */
+/* ------------------------------------------------------------------ */
+export function summaryMarkup(s) {
+  const rk = rankInfo(state.totalFixed);
+  const repDelta = s.repEnd - s.repStart;
+  const rankUp = s.rankAfter > s.rankStart;
+  const stats = [
+    ['Devices fixed', String(s.fixed), 'wrench'], ['Perfect 3★ jobs', String(s.perfect), 'star'],
+    ['Invoices', money(s.invoice), 'ticket'], ['Tips', money(s.tips), 'heart'],
+    ['Daily goal bonus', money(s.bonus), 'target'], ['Parts bought at cost', money(s.spent), 'module'],
+    ['Walked out', String(s.lost), 'walk'], ['Rent', money(s.rent), 'shop'], ['Close-up rollovers', String(s.rolled), 'clock'],
+  ];
+  return `<div class="modal-layer is-open" id="summaryModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal summary-modal" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
+      <div class="summary-head">
+        <span class="eyebrow">DAY ${s.day} · SHIFT REPORT · CLOSED AT 6:00 PM</span>
+        <h2 id="sumTitle">${s.goalMet ? 'What a shift!' : 'That’s a wrap!'}</h2>
+        <p>${s.goalMet ? 'Daily goal smashed — the neighborhood is talking about Fixwire.' : 'Shutters down, soldering iron off. Count the till and rest those hands.'}</p>
+        ${s.goalMet ? `<span class="goal-stamp">${icon('check')} DAILY GOAL COMPLETE · +${money(GOAL_BONUS)} BONUS</span>` : `<span class="goal-stamp is-missed">${icon('target')} DAILY GOAL · ${s.fixed}/${GOAL_TARGET} FIXED</span>`}
+      </div>
+      <div class="summary-hero">
+        <div class="sum-big"><small>NET FOR THE DAY</small><strong class="${s.net >= 0 ? 'pos' : 'neg'}">${signedMoney(s.net)}</strong><span>after ${money(s.rent)} rent</span></div>
+        <div class="sum-hero-side">
+          <div><small>EARNED</small><b>${money(s.earned)}</b></div>
+          <div><small>CASH IN TILL</small><b>${money(s.cashAfter)}</b></div>
+        </div>
+      </div>
+      <div class="summary-grid">
+        ${stats.map(([lab, val, ic]) => `<div class="sum-stat"><span>${icon(ic)}</span><div><small>${lab}</small><b>${val}</b></div></div>`).join('')}
+      </div>
+      <div class="summary-bottom">
+        <div class="sum-rep">
+          <small>REPUTATION</small>
+          <div><b>${s.repStart.toFixed(1)} → ${s.repEnd.toFixed(1)}</b><em class="${repDelta >= 0 ? 'pos' : 'neg'}">${signedNum(repDelta)}</em></div>
+          <span>${repDelta >= 0 ? 'Customers are liking what they see.' : 'A few impatient walk-outs stung today.'}</span>
+        </div>
+        <div class="sum-rank">
+          <small>RANK ${rankUp ? '· PROMOTED!' : ''}</small>
+          <div><b>${rk.name}</b>${rankUp ? `<em class="pos">UP!</em>` : ''}</div>
+          <span>${rk.nextAt !== null ? `${rk.toNext} more repair${rk.toNext === 1 ? '' : 's'} to ${rk.nextName}` : 'Top rank reached — you are a Fixwire Legend.'}</span>
+          <div class="rank-bar"><i style="width:${rk.progress * 100}%"></i></div>
+        </div>
+      </div>
+      <div class="summary-foot">
+        <span class="sum-tip">${icon('sparkle')} Tip: a stocked shelf and upgraded tools make tomorrow’s rush smoother.</span>
+        <button class="btn btn-primary btn-xl" id="btnNextDay" type="button">Open Day ${state.day + 1} ${icon('arrowRight')}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+export function confirmMarkup({ title, text, confirmLabel, iconName = 'clock' }) {
+  return `<div class="modal-layer is-open" id="confirmModal">
+    <div class="modal-backdrop" data-confirm-cancel></div>
+    <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <span class="confirm-ico">${icon(iconName)}</span>
+      <h2 id="confirmTitle">${title}</h2>
+      <p>${text}</p>
+      <div class="confirm-actions">
+        <button class="btn btn-ghost" type="button" data-confirm-cancel>Never mind</button>
+        <button class="btn btn-danger" type="button" data-confirm-ok>${confirmLabel}</button>
+      </div>
+    </div>
+  </div>`;
+}

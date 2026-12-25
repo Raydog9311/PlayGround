@@ -1,0 +1,365 @@
+// FIXWIRE — game state, ticket generation, economy
+import {
+  DEVICES, FAULTS, PARTS, UPGRADES, RANKS, CUSTOMERS,
+  GOAL_TARGET, GOAL_BONUS, DIAG_FEE, DAY_LENGTH, START_CASH, START_REP, START_PARTS,
+} from './data.js';
+import { hashStr } from './art.js';
+
+export const SAVE_KEY = 'fixwire_save_v2';
+export const SAVE_VERSION = 2;
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+export const money = (n) => {
+  const v = Math.round(n);
+  return v < 0 ? `-$${Math.abs(v).toLocaleString('en-US')}` : `$${v.toLocaleString('en-US')}`;
+};
+export const signedMoney = (n) => `${n >= 0 ? '+' : '−'}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+export const signedNum = (n, d = 2) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(d)}`;
+export const fmtPatience = (sec) => {
+  const s = Math.max(0, Math.ceil(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+export const patPct = (t) => clamp((t.patience / t.patienceMax) * 100, 0, 100);
+
+export const ACTION_LABELS = {
+  cracked_screen: 'Replace display', dead_battery: 'Replace battery', bad_port: 'Replace charging port',
+  dusty_fan: 'Clean cooling fan', liquid_damage: 'Scrub corrosion', dead_speaker: 'Replace speaker',
+  board_short: 'Reflow board joints', corrupt_os: 'Reflash firmware', drift_stick: 'Replace joystick',
+  stuck_lens: 'Swap lens drive', weak_hinge: 'Fit new hinge', bad_camera: 'Replace camera', calibration: 'Recalibrate touch',
+};
+export const PART_ICON = { display: 'display', battery: 'battery', port: 'port', module: 'module', board: 'board', cleaning: 'brush' };
+
+export let state = null;
+
+export function freshToday() {
+  return {
+    fixed: 0, invoice: 0, tips: 0, bonus: 0, spent: 0, lost: 0, perfect: 0, goalClaimed: false,
+    repStart: state ? state.reputation : START_REP,
+    rankStart: state ? rankInfo(state.totalFixed).index : 0,
+  };
+}
+
+export function newGameState() {
+  return {
+    v: SAVE_VERSION, day: 1, dayElapsed: 0, cash: START_CASH, reputation: START_REP,
+    totalFixed: 0, totalEarned: 0, totalTips: 0,
+    parts: { ...START_PARTS },
+    upgrades: { tools: 0, comfort: 0, marketing: 0, counter: 0 },
+    queue: [], activeId: null, nextSeq: 1042, nextArrival: 15,
+    today: {
+      fixed: 0, invoice: 0, tips: 0, bonus: 0, spent: 0, lost: 0, perfect: 0, goalClaimed: false,
+      repStart: START_REP, rankStart: 0,
+    },
+    closing: false, dayOver: false, lastSummary: null,
+    settings: { sound: true }, meta: { greeted: false },
+  };
+}
+
+export function setState(s) { state = s; }
+
+export function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || s.v !== SAVE_VERSION || !Array.isArray(s.queue) || typeof s.cash !== 'number') return null;
+    const base = newGameState();
+    const st = {
+      ...base, ...s,
+      parts: { ...base.parts, ...(s.parts || {}) },
+      upgrades: { ...base.upgrades, ...(s.upgrades || {}) },
+      today: { ...base.today, ...(s.today || {}) },
+      settings: { ...base.settings, ...(s.settings || {}) },
+      meta: { ...base.meta, ...(s.meta || {}) },
+    };
+    st.queue = st.queue.filter((t) => t && Array.isArray(t.faults) && DEVICES[t.device]);
+    for (const t of st.queue) {
+      t.patienceMax = Number(t.patienceMax) || 180;
+      t.patience = Number.isFinite(t.patience) ? t.patience : t.patienceMax;
+      if (t.patience <= 0) t.patience = 1;
+    }
+    if (!st.queue.some((t) => t.id === st.activeId)) st.activeId = null;
+    if (!st.dayOver && !st.closing && !st.activeId && st.queue.length) st.activeId = st.queue[0].id;
+    if (st.dayOver && !st.lastSummary) st.dayOver = false;
+    st.dayElapsed = clamp(Number(st.dayElapsed) || 0, 0, DAY_LENGTH);
+    return st;
+  } catch { return null; }
+}
+
+export function saveState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* storage may be unavailable */ }
+}
+export function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* noop */ } }
+
+export function rankInfo(total) {
+  let index = 0;
+  for (let i = 0; i < RANKS.length; i++) if (total >= RANKS[i].at) index = i;
+  const cur = RANKS[index], next = RANKS[index + 1] || null;
+  return {
+    index, name: cur.name, short: cur.short, at: cur.at,
+    nextAt: next ? next.at : null, nextName: next ? next.name : null,
+    toNext: next ? next.at - total : 0,
+    progress: next ? clamp((total - cur.at) / (next.at - cur.at), 0, 1) : 1,
+  };
+}
+
+export function seatCount() { return 3 + (state.upgrades.counter || 0); }
+export function getActive() {
+  if (!state || !state.activeId) return null;
+  return state.queue.find((t) => t.id === state.activeId) || null;
+}
+export function findTicket(id) { return state.queue.find((t) => t.id === id) || null; }
+
+export function nextArrivalDelay() {
+  const mkt = state.upgrades.marketing || 0;
+  const base = 27 - mkt * 3.5;
+  return Math.max(12, base * (0.8 + Math.random() * 0.45));
+}
+
+/* ------------------------------------------------------------------ */
+/* Ticket generation                                                   */
+/* ------------------------------------------------------------------ */
+function weightedPick(items, weights) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+
+function pickDeviceId() {
+  const progress = state.totalFixed;
+  const pool = Object.entries(DEVICES).filter(([, d]) => progress >= d.unlockAt);
+  const weights = pool.map(([id, d]) => {
+    let w = 1;
+    if (progress <= d.unlockAt + 2 && d.unlockAt > 0) w += 0.7;
+    if (id === 'phone') w += 0.2;
+    if (id === 'headphones') w += 0.1;
+    return w;
+  });
+  return weightedPick(pool, weights)[0];
+}
+
+function chooseFaultCount(progress) {
+  const r = Math.random();
+  if (progress < 2) return 2;
+  if (progress < 6) return r < 0.5 ? 2 : 3;
+  if (progress < 14) return r < 0.28 ? 2 : r < 0.86 ? 3 : 4;
+  return r < 0.18 ? 2 : r < 0.7 ? 3 : 4;
+}
+
+function pickFaultIds(deviceId, count) {
+  const progress = state.totalFixed;
+  let pool = [...DEVICES[deviceId].faults];
+  const out = [];
+  while (out.length < count && pool.length) {
+    const weights = pool.map((id, i) => {
+      const diff = FAULTS[id].diff;
+      if (out.length === 0) return diff === 1 ? 3.2 : diff === 2 ? 1.9 : (progress < 4 ? 0.18 : 0.8);
+      return diff === 1 ? 2.0 : diff === 2 ? 1.8 : (progress < 4 ? 0.25 : 1.0);
+    });
+    const chosen = weightedPick(pool.map((id, i) => ({ id, i })), weights).id;
+    out.push(chosen);
+    pool = pool.filter((x) => x !== chosen);
+  }
+  return out;
+}
+
+function pickCustomerName() {
+  const used = new Set(state.queue.map((t) => t.customer.name));
+  const free = CUSTOMERS.filter((n) => !used.has(n));
+  return pick(free.length ? free : CUSTOMERS);
+}
+
+export function makeTicket(overrides = {}) {
+  const deviceId = overrides.device || pickDeviceId();
+  const device = DEVICES[deviceId];
+  const faultIds = overrides.faultIds || pickFaultIds(deviceId, chooseFaultCount(state.totalFixed));
+  const seq = state.nextSeq++;
+  const customerName = overrides.customerName || pickCustomerName();
+  const seed = hashStr(customerName) + seq * 7;
+  const model = overrides.model || pick(device.models);
+  const complaints = FAULTS[faultIds[0]].complaints;
+  const quote = complaints[overrides.quoteIdx !== undefined ? overrides.quoteIdx : Math.floor(Math.random() * complaints.length)];
+  const n = faultIds.length;
+  const comfort = state.upgrades.comfort || 0, counter = state.upgrades.counter || 0;
+  const patienceMax = overrides.patience || Math.round(128 + 40 * n + 35 * comfort + 18 * counter + Math.random() * 22);
+  return {
+    id: `t-${seq}`, no: String(seq), seq, device: deviceId, model,
+    customer: { name: customerName, seed }, quote,
+    faults: faultIds.map((id) => ({ id, fixed: false, quality: 0 })),
+    revealed: false, patience: patienceMax, patienceMax,
+  };
+}
+
+export function seedDayStart() {
+  const firstEver = state.day === 1 && state.totalFixed === 0 && state.nextSeq === 1042 && state.queue.length === 0;
+  if (firstEver) {
+    state.queue.push(makeTicket({ device: 'phone', model: 'Volt X2', customerName: 'Maya Chen', faultIds: ['cracked_screen', 'dead_battery'], patience: 270, quoteIdx: 0 }));
+    state.queue.push(makeTicket({ device: 'headphones', model: 'Echo Studio', customerName: 'Theo Park', faultIds: ['dead_speaker', 'bad_port'], patience: 250, quoteIdx: 0 }));
+    state.nextArrival = 15;
+  } else {
+    state.queue.push(makeTicket());
+    state.queue.push(makeTicket());
+    state.nextArrival = 15 + Math.random() * 6;
+  }
+  state.activeId = state.queue[0]?.id || null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Money                                                               */
+/* ------------------------------------------------------------------ */
+export function invoiceBreakdown(ticket) {
+  const dev = DEVICES[ticket.device];
+  const bench = dev.baseFee + DIAG_FEE;
+  let labor = 0, parts = 0;
+  for (const f of ticket.faults) {
+    const def = FAULTS[f.id];
+    labor += def.labor;
+    if (def.part) parts += PARTS[def.part].price;
+  }
+  const rankIdx = rankInfo(state.totalFixed).index;
+  const mult = 1 + 0.04 * rankIdx + 0.05 * (state.upgrades.marketing || 0);
+  const raw = bench + labor + parts;
+  const bonus = Math.round(raw * (mult - 1));
+  return { bench, labor, parts, raw, bonus, mult, total: raw + bonus };
+}
+
+export function deliveryNumbers(ticket) {
+  const inv = invoiceBreakdown(ticket);
+  const avgQ = ticket.faults.reduce((s, f) => s + (f.quality || 0), 0) / Math.max(1, ticket.faults.length);
+  const ratio = clamp(ticket.patience / ticket.patienceMax, 0, 1);
+  const comfort = state.upgrades.comfort || 0;
+  const rate = 0.03 + 0.025 * avgQ + 0.02 * comfort + ratio * 0.025;
+  const tip = Math.max(2, Math.round(inv.total * rate));
+  const goalBonus = (!state.today.goalClaimed && state.today.fixed + 1 >= GOAL_TARGET) ? GOAL_BONUS : 0;
+  const repDelta = 0.03 + 0.02 * avgQ + (ratio > 0.3 ? 0.01 : -0.01);
+  let tipReason = 'neat work';
+  if (avgQ >= 2.6) tipReason = 'flawless work';
+  else if (ratio > 0.55) tipReason = 'quick turnaround';
+  else if (comfort > 0) tipReason = 'comfy lounge';
+  return { inv, avgQ, ratio, tip, goalBonus, repDelta, tipReason, total: inv.total + tip + goalBonus };
+}
+
+export function applyFaultFix(ticket, faultId, result) {
+  const def = FAULTS[faultId];
+  const fault = ticket.faults.find((f) => f.id === faultId);
+  if (!fault || fault.fixed) return null;
+  fault.fixed = true;
+  fault.quality = clamp(result.quality || 1, 1, 3);
+  let boughtPart = null;
+  if (def.part) {
+    if ((state.parts[def.part] || 0) > 0) {
+      state.parts[def.part]--;
+    } else {
+      const price = PARTS[def.part].price;
+      state.cash -= price;
+      state.today.spent += price;
+      boughtPart = { part: def.part, price };
+    }
+  }
+  return {
+    remaining: ticket.faults.filter((f) => !f.fixed).length,
+    allFixed: ticket.faults.every((f) => f.fixed),
+    boughtPart, def,
+  };
+}
+
+export function applyDelivery(ticket) {
+  const nums = deliveryNumbers(ticket);
+  const rankBefore = rankInfo(state.totalFixed).index;
+  const repBefore = state.reputation;
+  state.cash += nums.total;
+  state.today.invoice += nums.inv.total;
+  state.today.tips += nums.tip;
+  state.today.bonus += nums.goalBonus;
+  if (nums.goalBonus > 0) state.today.goalClaimed = true;
+  state.today.fixed += 1;
+  if (nums.avgQ >= 2.6) state.today.perfect += 1;
+  state.totalFixed += 1;
+  state.totalEarned += nums.total;
+  state.totalTips += nums.tip;
+  state.reputation = clamp(state.reputation + nums.repDelta, 1, 5);
+  const rankAfter = rankInfo(state.totalFixed).index;
+  state.queue = state.queue.filter((t) => t.id !== ticket.id);
+  state.activeId = null;
+  if (!state.closing) {
+    state.activeId = state.queue[0]?.id || null;
+    if (!state.activeId) {
+      const wait = state.nextArrival > 1 ? state.nextArrival : 6;
+      state.nextArrival = Math.min(wait, 5 + Math.random() * 3);
+    }
+  }
+  return {
+    ...nums, rankBefore, rankAfter, rankUp: rankAfter > rankBefore, rankName: RANKS[rankAfter].name,
+    repBefore, repAfter: state.reputation, cashAfter: state.cash,
+  };
+}
+
+export function buyPart(partId) {
+  const info = PARTS[partId];
+  if (!info || state.cash < info.price) return false;
+  state.cash -= info.price;
+  state.parts[partId] = (state.parts[partId] || 0) + 1;
+  return true;
+}
+
+export function buyUpgrade(key) {
+  const up = UPGRADES[key];
+  if (!up) return null;
+  const lvl = state.upgrades[key] || 0;
+  if (lvl >= up.maxLevel) return null;
+  const cost = up.costs[lvl];
+  if (state.cash < cost) return null;
+  state.cash -= cost;
+  state.upgrades[key] = lvl + 1;
+  // Comfort & counter upgrades immediately help customers already waiting.
+  let patienceBoost = 0;
+  if (key === 'comfort') patienceBoost = 35;
+  if (key === 'counter') patienceBoost = 18;
+  if (patienceBoost) {
+    for (const t of state.queue) { t.patienceMax += patienceBoost; t.patience += patienceBoost; }
+  }
+  return { key, up, level: lvl + 1, cost, patienceBoost };
+}
+
+export function removeExpired(ticket, wasActive) {
+  state.queue = state.queue.filter((t) => t.id !== ticket.id);
+  if (state.activeId === ticket.id) state.activeId = null;
+  state.today.lost += 1;
+  state.reputation = clamp(state.reputation - (wasActive ? 0.16 : 0.12), 1, 5);
+  if (!state.closing && !state.activeId && state.queue.length) state.activeId = state.queue[0].id;
+}
+
+export function endDayState() {
+  if (state.dayOver) return null;
+  const t = state.today;
+  const rent = 30 + state.day * 5;
+  const rolled = state.queue.length;
+  const earnedBeforeRent = t.invoice + t.tips + t.bonus;
+  const cashBefore = state.cash;
+  state.cash -= rent;
+  const summary = {
+    day: state.day, fixed: t.fixed, perfect: t.perfect, lost: t.lost, rolled,
+    invoice: t.invoice, tips: t.tips, bonus: t.bonus, spent: t.spent, rent,
+    earned: earnedBeforeRent, net: earnedBeforeRent - rent,
+    cashBefore, cashAfter: state.cash,
+    repStart: t.repStart, repEnd: state.reputation,
+    goalMet: t.fixed >= GOAL_TARGET,
+    rankStart: t.rankStart, rankAfter: rankInfo(state.totalFixed).index,
+  };
+  state.dayOver = true;
+  state.lastSummary = summary;
+  return summary;
+}
+
+export function advanceDayState() {
+  state.day += 1;
+  state.dayElapsed = 0;
+  state.closing = false;
+  state.dayOver = false;
+  state.lastSummary = null;
+  state.queue = [];
+  state.activeId = null;
+  state.today = freshToday();
+  seedDayStart();
+}
