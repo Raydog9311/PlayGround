@@ -7,7 +7,7 @@ const fmtTime = (s) => {
   const m = Math.floor(s / 60), ss = Math.floor(s % 60);
   return `${m}:${String(ss).padStart(2, '0')}`;
 };
-const partIcon = (part) => ({ display: 'display', battery: 'battery', port: 'port', module: 'module', board: 'board', cleaning: 'brush' }[part] || 'wrench');
+const partIcon = (part) => ({ fuse: 'bolt', cord: 'chip', switch: 'target', element: 'flame', motor: 'gear', brushes: 'brush', gear: 'gear', board: 'board', valve: 'drop' }[part] || 'wrench');
 
 let modal = null, body = null, titleEl = null, subEl = null, kickerEl = null, starsEl = null, timerEl = null;
 

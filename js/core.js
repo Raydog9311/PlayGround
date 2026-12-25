@@ -6,7 +6,7 @@ import {
 import { hashStr } from './art.js';
 
 export const SAVE_KEY = 'fixwire_save_v2';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const money = (n) => {
@@ -22,12 +22,12 @@ export const fmtPatience = (sec) => {
 export const patPct = (t) => clamp((t.patience / t.patienceMax) * 100, 0, 100);
 
 export const ACTION_LABELS = {
-  cracked_screen: 'Replace display', dead_battery: 'Replace battery', bad_port: 'Replace charging port',
-  dusty_fan: 'Clean cooling fan', liquid_damage: 'Scrub corrosion', dead_speaker: 'Replace speaker',
-  board_short: 'Reflow board joints', corrupt_os: 'Reflash firmware', drift_stick: 'Replace joystick',
-  stuck_lens: 'Swap lens drive', weak_hinge: 'Fit new hinge', bad_camera: 'Replace camera', calibration: 'Recalibrate touch',
+  burnt_fuse: 'Replace fuse', frayed_cord: 'Replace power cord', bad_switch: 'Replace switch',
+  burnt_heating_element: 'Replace heating element', burnt_motor: 'Rewind motor', worn_brushes: 'Replace motor brushes',
+  seized_gear: 'Replace drive gear', control_board: 'Replace control board', door_latch: 'Fit door latch',
+  water_valve: 'Replace water valve',
 };
-export const PART_ICON = { display: 'display', battery: 'battery', port: 'port', module: 'module', board: 'board', cleaning: 'brush' };
+export const PART_ICON = { fuse: 'fuse', cord: 'cord', switch: 'switch', element: 'element', motor: 'motor', brushes: 'brushes', gear: 'gear', board: 'board', valve: 'valve' };
 
 export let state = null;
 
@@ -103,7 +103,7 @@ export function rankInfo(total) {
   };
 }
 
-export function seatCount() { return 3 + (state.upgrades.counter || 0); }
+export function seatCount() { return 1 + (state.upgrades.counter || 0); }
 export function getActive() {
   if (!state || !state.activeId) return null;
   return state.queue.find((t) => t.id === state.activeId) || null;
@@ -132,8 +132,8 @@ function pickDeviceId() {
   const weights = pool.map(([id, d]) => {
     let w = 1;
     if (progress <= d.unlockAt + 2 && d.unlockAt > 0) w += 0.7;
-    if (id === 'phone') w += 0.2;
-    if (id === 'headphones') w += 0.1;
+    if (id === 'small_appliance') w += 0.2;
+    if (id === 'power_tool') w += 0.1;
     return w;
   });
   return weightedPick(pool, weights)[0];
@@ -194,8 +194,8 @@ export function makeTicket(overrides = {}) {
 export function seedDayStart() {
   const firstEver = state.day === 1 && state.totalFixed === 0 && state.nextSeq === 1042 && state.queue.length === 0;
   if (firstEver) {
-    state.queue.push(makeTicket({ device: 'phone', model: 'Volt X2', customerName: 'Maya Chen', faultIds: ['cracked_screen', 'dead_battery'], patience: 270, quoteIdx: 0 }));
-    state.queue.push(makeTicket({ device: 'headphones', model: 'Echo Studio', customerName: 'Theo Park', faultIds: ['dead_speaker', 'bad_port'], patience: 250, quoteIdx: 0 }));
+    state.queue.push(makeTicket({ device: 'small_appliance', model: 'Toaster', customerName: 'Maya Chen', faultIds: ['burnt_fuse', 'frayed_cord'], patience: 270, quoteIdx: 0 }));
+    state.queue.push(makeTicket({ device: 'power_tool', model: 'Cordless Drill', customerName: 'Theo Park', faultIds: ['worn_brushes', 'bad_switch'], patience: 250, quoteIdx: 0 }));
     state.nextArrival = 15;
   } else {
     state.queue.push(makeTicket());
