@@ -531,7 +531,7 @@ function init() {
   if (state.dayOver && state.lastSummary) {
     openModal(M.summaryMarkup(state.lastSummary), 'summary');
   } else if (!hadSave) {
-    setTimeout(() => toast('Welcome to Fixwire! Maya’s phone is on the bench — run diagnostics to get started.', 'gold', 'sparkle', 5600), 500);
+    setTimeout(() => toast('Welcome to Fixwire! Maya’s toaster is on the bench — run diagnostics to get started.', 'gold', 'sparkle', 5600), 500);
     state.meta.greeted = true; saveState();
   }
   ui.lastT = performance.now();

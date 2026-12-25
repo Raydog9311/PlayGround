@@ -181,7 +181,7 @@ export function queueFootMarkup() {
         <b>${Math.min(fixed, GOAL_TARGET)}/${GOAL_TARGET}</b>
       </div>
       <div class="goal-pips" aria-hidden="true">${Array.from({ length: GOAL_TARGET }, (_, i) => `<i class="${i < fixed ? 'on' : ''}"></i>`).join('')}</div>
-      <p>${met ? `Goal smashed! Bonus of ${money(GOAL_BONUS)} is in the till.` : `Fix ${GOAL_TARGET} devices today <span>+${money(GOAL_BONUS)} bonus</span>`}</p>
+      <p>${met ? `Goal smashed! Bonus of ${money(GOAL_BONUS)} is in the till.` : `Fix ${GOAL_TARGET} appliances today <span>+${money(GOAL_BONUS)} bonus</span>`}</p>
     </div>
     <div class="queue-meta">
       <span class="qm-hours">${icon('clock')} Open 9 AM – 6 PM</span>
@@ -285,11 +285,11 @@ export function ticketEmptyMarkup() {
     <ol class="mini-steps">
       <li><b>1</b><div><strong>Diagnose</strong><span>Run the scanner to expose every hidden fault.</span></div></li>
       <li><b>2</b><div><strong>Repair</strong><span>Unscrew, scrub, solder or reflash — each fault is its own hands-on mini-game.</span></div></li>
-      <li><b>3</b><div><strong>Collect</strong><span>Hand the device back, get paid, and earn bigger tips for quick, clean work.</span></div></li>
+      <li><b>3</b><div><strong>Collect</strong><span>Hand the appliance back, get paid, and earn bigger tips for quick, clean work.</span></div></li>
     </ol>
     <div class="te-actions">
       <button class="btn btn-ghost" type="button" data-idle-action="help">${icon('help')} How to play</button>
-      <button class="btn btn-soft" type="button" data-idle-action="shop">${icon('shop')} Supply shelf</button>
+      <button class="btn btn-soft" type="button" data-idle-action="shop">${icon('shop')} Parts shelf</button>
     </div>
   </div>`;
 }
@@ -380,7 +380,7 @@ export function ticketScrollMarkup(t) {
     </div>
     ${!revealed ? `<div class="diag-cta">
       <span class="diag-ico">${icon('scan')}</span>
-      <div><b>Something’s not adding up.</b><small>Scan the device to uncover all ${total} faults before you pick up a tool.</small></div>
+      <div><b>Something’s not adding up.</b><small>Scan the appliance to uncover all ${total} faults before you pick up a tool.</small></div>
       <button class="btn btn-mint" type="button" data-action="diagnose">Run diagnostics</button>
     </div>` : ''}
     ${allFixed ? `<div class="ready-banner">${icon('check')}<div><b>Running like new!</b><small>Hand it back at the dock to collect your invoice plus tip.</small></div></div>` : ''}`;
@@ -446,7 +446,7 @@ export function shopMarkup(tab) {
       <header class="modal-head">
         <div class="mh-title">
           <span class="mh-ico">${icon('shop')}</span>
-          <div><span class="eyebrow">FIXWIRE SUPPLY CO.</span><h2 id="shopTitle">Parts shelf &amp; shop upgrades</h2></div>
+          <div><span class="eyebrow">FIXWIRE PARTS CO.</span><h2 id="shopTitle">Electric parts &amp; shop upgrades</h2></div>
         </div>
         <div class="mh-right">
           <span class="modal-cash">${icon('coin')} <b>${money(state.cash)}</b></span>
@@ -482,7 +482,7 @@ export function helpMarkup() {
         <div class="help-steps">
           <article><span class="hs-num">1</span><h3>${icon('scan')} Diagnose</h3><p>Select a walk-in ticket and hit <b>Run full diagnostics</b>. The scanner reveals every hidden fault — and timers pause while you work.</p></article>
           <article><span class="hs-num">2</span><h3>${icon('wrench')} Repair</h3><p>Pick any fault and play its mini-game. Flawless work earns <b>3★</b>, which feeds into your tip. Parts come off the shelf or are bought at cost.</p></article>
-          <article><span class="hs-num">3</span><h3>${icon('coin')} Collect</h3><p>When every fault is fixed, <b>hand the device back</b> to collect the invoice and a tip. Customers who wait too long walk out and dent your reputation.</p></article>
+          <article><span class="hs-num">3</span><h3>${icon('coin')} Collect</h3><p>When every fault is fixed, <b>hand the appliance back</b> to collect the invoice and a tip. Customers who wait too long walk out and dent your reputation.</p></article>
           <article><span class="hs-num">4</span><h3>${icon('sparkle')} Grow</h3><p>Spend profit on parts and upgrades, climb the ranks, and finish each day with your daily goal and rent covered. The clock runs 9 AM–6 PM.</p></article>
         </div>
         <div class="help-grid">
@@ -498,10 +498,10 @@ export function helpMarkup() {
           <section>
             <h3>${icon('coin')} Money, tips &amp; ranks</h3>
             <ul>
-              <li>Invoices cover a diagnostic/bench fee, labour, and parts at cost, plus any rank or Neon Window Sign bonus.</li>
-              <li>Tips grow with 3★ work, fast turnarounds and the Customer Lounge.</li>
-              <li>Fix ${GOAL_TARGET} devices in a day for a ${money(GOAL_BONUS)} bonus. Rent is charged when you close up.</li>
-              <li>Every delivered device counts toward your next rank, from Curbside Tinkerer to Fixwire Legend.</li>
+              <li>Invoices cover a diagnostic/bench fee, labour, and parts at cost, plus any rank or Shop Sign bonus.</li>
+              <li>Tips grow with 3★ work, fast turnarounds and the Waiting Area.</li>
+              <li>Fix ${GOAL_TARGET} appliances in a day for a ${money(GOAL_BONUS)} bonus. Rent is charged when you close up.</li>
+              <li>Every delivered appliance counts toward your next rank, from Backyard Fixer to Shop Owner.</li>
             </ul>
           </section>
         </div>
@@ -551,10 +551,10 @@ export function deliveryMarkup(t, nums) {
         <div class="r-row"><span>Diagnostic &amp; bench fee</span><b>${money(inv.bench)}</b></div>
         <div class="r-row"><span>Labour · ${t.faults.length} fault${t.faults.length === 1 ? '' : 's'}</span><b>${money(inv.labor)}</b></div>
         <div class="r-row"><span>Parts at cost</span><b>${money(inv.parts)}</b></div>
-        ${inv.bonus > 0 ? `<div class="r-row is-plus"><span>Rank &amp; Neon Window Sign bonus</span><b>+${money(inv.bonus)}</b></div>` : ''}
+        ${inv.bonus > 0 ? `<div class="r-row is-plus"><span>Rank &amp; Shop Sign bonus</span><b>+${money(inv.bonus)}</b></div>` : ''}
         <div class="r-row is-sub"><span>Invoice total</span><b>${money(inv.total)}</b></div>
         <div class="r-row is-tip"><span>Tip <small>${nums.tipReason} · patience ${Math.round(nums.ratio * 100)}%</small></span><b>+${money(nums.tip)}</b></div>
-        ${nums.goalBonus > 0 ? `<div class="r-row is-tip"><span>Daily goal bonus <small>${GOAL_TARGET} devices fixed today</small></span><b>+${money(nums.goalBonus)}</b></div>` : ''}
+        ${nums.goalBonus > 0 ? `<div class="r-row is-tip"><span>Daily goal bonus <small>${GOAL_TARGET} appliances fixed today</small></span><b>+${money(nums.goalBonus)}</b></div>` : ''}
         <div class="r-total"><span>TOTAL</span><strong>${money(nums.total)}</strong></div>
       </div>
       <div class="delivery-meta">
@@ -576,8 +576,7 @@ export function summaryMarkup(s) {
   const repDelta = s.repEnd - s.repStart;
   const rankUp = s.rankAfter > s.rankStart;
   const stats = [
-    ['Devices fixed', String(s.fixed), 'wrench'], ['Perfect 3★ jobs', String(s.perfect), 'star'],
-    ['Invoices', money(s.invoice), 'ticket'], ['Tips', money(s.tips), 'heart'],
+    ['Appliances fixed', String(s.fixed), 'wrench'], ['Perfect 3★ jobs', String(s.perfect), 'star'],    ['Invoices', money(s.invoice), 'ticket'], ['Tips', money(s.tips), 'heart'],
     ['Daily goal bonus', money(s.bonus), 'target'], ['Parts bought at cost', money(s.spent), 'module'],
     ['Walked out', String(s.lost), 'walk'], ['Rent', money(s.rent), 'shop'], ['Close-up rollovers', String(s.rolled), 'clock'],
   ];
@@ -609,7 +608,7 @@ export function summaryMarkup(s) {
         <div class="sum-rank">
           <small>RANK ${rankUp ? '· PROMOTED!' : ''}</small>
           <div><b>${rk.name}</b>${rankUp ? `<em class="pos">UP!</em>` : ''}</div>
-          <span>${rk.nextAt !== null ? `${rk.toNext} more repair${rk.toNext === 1 ? '' : 's'} to ${rk.nextName}` : 'Top rank reached — you are a Fixwire Legend.'}</span>
+          <span>${rk.nextAt !== null ? `${rk.toNext} more repair${rk.toNext === 1 ? '' : 's'} to ${rk.nextName}` : 'Top rank reached — you are the Shop Owner.'}</span>
           <div class="rank-bar"><i style="width:${rk.progress * 100}%"></i></div>
         </div>
       </div>

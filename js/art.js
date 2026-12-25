@@ -612,7 +612,92 @@ function smartwatchArt(has, p) {
 const ART = {
   phone: phoneArt, laptop: laptopArt, console: consoleArt, headphones: headphonesArt,
   tablet: tabletArt, camera: cameraArt, speaker: speakerArt, smartwatch: smartwatchArt,
+  small_appliance: smallApplianceArt, power_tool: powerToolArt,
+  kitchen_appliance: kitchenApplianceArt, major_appliance: majorApplianceArt,
 };
+
+/* ------------------------------------------------------------------ */
+/* Appliance artwork                                                    */
+/* ------------------------------------------------------------------ */
+function smallApplianceArt(has, p) {
+  // A two-slice toaster / small appliance
+  const bodyId = p + 'body', slotId = p + 'slot', leverId = p + 'lever';
+  const burnt = has('burnt_heating_element') || has('burnt_fuse');
+  const cord = has('frayed_cord');
+  return `
+    <defs>
+      <linearGradient id="${bodyId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7e2da"/><stop offset="1" stop-color="#c9c1b0"/></linearGradient>
+    </defs>
+    <rect x="128" y="80" width="104" height="150" rx="8" fill="url(#${bodyId})" stroke="#8a8378" stroke-width="2.5"/>
+    <rect x="144" y="80" width="72" height="22" rx="4" fill="#6b5f52"/>
+    <rect x="148" y="96" width="30" height="46" rx="2" fill="#2d2d2d"/>
+    <rect x="182" y="96" width="30" height="46" rx="2" fill="#2d2d2d"/>
+    <rect x="152" y="150" width="12" height="46" rx="2" fill="#b08d4a"/>
+    <path d="M158 148l-4 30" stroke="#8a6d1f" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="138" y="216" width="84" height="14" rx="4" fill="#5a5348"/>
+    ${cord ? `<path d="M218 226c4 4 6 10 4 16s-8 6-12 2" fill="none" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>` : ''}
+    ${burnt ? `<rect x="150" y="86" width="16" height="10" rx="2" fill="#ff5e5e" opacity=".9"/>` : ''}
+  `;
+}
+function powerToolArt(has, p) {
+  // A cordless drill
+  const bodyId = p + 'body', chuckId = p + 'chuck', battId = p + 'batt';
+  const burnt = has('burnt_motor') || has('worn_brushes');
+  const cord = has('frayed_cord');
+  return `
+    <defs>
+      <linearGradient id="${bodyId}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2d2d2d"/><stop offset="1" stop-color="#1a1a1a"/></linearGradient>
+    </defs>
+    <rect x="160" y="100" width="40" height="90" rx="6" fill="url(#${bodyId})" stroke="#111" stroke-width="2.5"/>
+    <rect x="166" y="106" width="28" height="14" rx="3" fill="#111"/>
+    <rect x="150" y="190" width="60" height="26" rx="4" fill="#2d2d2d" stroke="#111" stroke-width="2"/>
+    <rect x="162" y="200" width="36" height="6" rx="2" fill="#b08d4a"/>
+    <rect x="176" y="184" width="8" height="24" rx="2" fill="#111"/>
+    <path d="M180 96 L172 72" stroke="#b08d4a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="176" cy="68" r="7" fill="#2d2d2d" stroke="#111" stroke-width="2"/>
+    ${burnt ? `<rect x="172" y="104" width="16" height="12" rx="2" fill="#ff5e5e" opacity=".9"/>` : ''}
+    ${cord ? `<path d="M200 212c6 6 8 12 6 18" fill="none" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>` : ''}
+  `;
+}
+function kitchenApplianceArt(has, p) {
+  // A microwave / countertop appliance
+  const bodyId = p + 'body', doorId = p + 'door', winId = p + 'win';
+  const board = has('control_board') || has('bad_switch');
+  const fuse = has('burnt_fuse');
+  return `
+    <defs>
+      <linearGradient id="${bodyId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f5"/><stop offset="1" stop-color="#d7dde3"/></linearGradient>
+    </defs>
+    <rect x="130" y="72" width="100" height="160" rx="6" fill="url(#${bodyId})" stroke="#5a6572" stroke-width="3"/>
+    <rect x="142" y="84" width="76" height="96" rx="4" fill="#2d343a"/>
+    <rect x="148" y="90" width="64" height="84" rx="2" fill="#181f26" opacity=".85"/>
+    <rect x="172" y="186" width="16" height="8" rx="2" fill="#ffd166"/>
+    <rect x="142" y="200" width="76" height="22" rx="4" fill="#5a6572"/>
+    <rect x="170" y="204" width="20" height="14" rx="2" fill="#111"/>
+    ${board ? `<rect x="156" y="96" width="48" height="20" rx="2" fill="#ff5e5e" opacity=".9"/>` : ''}
+    ${fuse ? `<circle cx="188" cy="82" r="6" fill="#ffd166" stroke="#c0392b" stroke-width="2"/>` : ''}
+  `;
+}
+function majorApplianceArt(has, p) {
+  // A fridge / washer style major appliance
+  const bodyId = p + 'body', doorId = p + 'door', handleId = p + 'handle';
+  const motor = has('burnt_motor') || has('seized_gear');
+  const valve = has('water_valve') || has('control_board');
+  return `
+    <defs>
+      <linearGradient id="${bodyId}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#252a33"/><stop offset="1" stop-color="#171b21"/></linearGradient>
+    </defs>
+    <rect x="128" y="64" width="104" height="180" rx="10" fill="url(#${bodyId})" stroke="#0f1216" stroke-width="3"/>
+    <rect x="136" y="72" width="88" height="110" rx="6" fill="#1c2026" stroke="#0f1216" stroke-width="2"/>
+    <rect x="216" y="120" width="10" height="64" rx="2" fill="#0f1216"/>
+    <rect x="146" y="190" width="16" height="10" rx="2" fill="#ffd166"/>
+    <rect x="172" y="190" width="16" height="10" rx="2" fill="#ffd166"/>
+    <rect x="146" y="218" width="14" height="16" rx="2" fill="#111"/>
+    <rect x="180" y="218" width="14" height="16" rx="2" fill="#111"/>
+    ${motor ? `<rect x="152" y="78" width="40" height="24" rx="4" fill="#ff5e5e" opacity=".9"/>` : ''}
+    ${valve ? `<path d="M218 220c4 4 6 10 4 16" fill="none" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>` : ''}
+  `;
+}
 
 /* ------------------------------------------------------------------ */
 /* Public: device artwork                                              */
