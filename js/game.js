@@ -1,7 +1,7 @@
 // FIXWIRE — main controller: clock, input, rendering glue
 import {
-  DEVICES, FAULTS, PARTS, MORNING_LINES, BACKGROUNDS,
-  DAY_LENGTH, START_MINUTES, END_MINUTES,
+  DEVICES, FAULTS, PARTS, MORNING_LINES, BACKGROUNDS, STAFF_ROLES,
+  DAY_LENGTH, START_MINUTES, END_MINUTES, JOB_LISTING_FEE,
 } from './data.js';
 import { icon, logoMark } from './art.js';
 import { playSfx, FX } from './audio.js';
@@ -10,7 +10,8 @@ import {
   SAVE_KEY, state, setState, newGameState, loadState, saveState, clearSave, seedDayStart,
   getActive, findTicket, seatCount, rankInfo, invoiceBreakdown, deliveryNumbers, money, fmtPatience,
   patPct, clamp, pick, makeTicket, nextArrivalDelay, applyFaultFix, applyDelivery, buyPart, buyUpgrade,
-  removeExpired, endDayState, advanceDayState, createCharacter, PART_ICON, ACTION_LABELS,
+  removeExpired, endDayState, advanceDayState, createCharacter, generateJobOffers, hireStaff, dismissStaff,
+  PART_ICON, ACTION_LABELS,
 } from './core.js';
 import * as M from './markup.js';
 
@@ -25,7 +26,7 @@ const ui = {
 function cacheEls() {
   for (const id of ['hudDay', 'hudClock', 'hudClockFill', 'hudCash', 'hudRepNum', 'hudRank', 'hudRankFill', 'hudRankNext', 'hudRepStars',
     'queueCount', 'queueList', 'queueFoot', 'stageDecor', 'neonSign', 'stageChip', 'deviceWrap', 'scanOverlay', 'idleCard', 'benchDock',
-    'stageStamp', 'ticketScroll', 'ticketFoot', 'toastStack', 'modalRoot', 'minigameModal', 'btnShop', 'btnHelp', 'btnSound']) el[id] = document.getElementById(id);
+    'stageStamp', 'ticketScroll', 'ticketFoot', 'toastStack', 'modalRoot', 'minigameModal', 'btnShop', 'btnStaff', 'btnHelp', 'btnSound']) el[id] = document.getElementById(id);
 }
 
 function initChrome() {
@@ -33,6 +34,7 @@ function initChrome() {
   qs('#hudClockIco').innerHTML = icon('clock');
   qs('#hudCashIco').innerHTML = icon('coin');
   qs('#btnShopIco').innerHTML = icon('shop');
+  qs('#btnStaffIco').innerHTML = icon('user');
   qs('#btnHelpIco').innerHTML = icon('help');
   el.stageDecor.innerHTML = M.stageDecorSvg();
 }
@@ -230,6 +232,16 @@ function rerenderShop(keepScroll = false) {
   el.modalRoot.innerHTML = M.shopMarkup(ui.shopTab);
   const sc2 = qs('#shopScroll');
   if (sc2) sc2.scrollTop = top;
+}
+function openStaff() {
+  if (state.dayOver) return;
+  if (ui.busy === 'scan') { toast('Hold that thought — diagnostics are still running.', 'info', 'scan'); return; }
+  generateJobOffers();
+  openModal(M.staffMarkup(), 'staff');
+  playSfx('click');
+}
+function rerenderStaff() {
+  el.modalRoot.innerHTML = M.staffMarkup();
 }
 function openHelp() {
   if (state.dayOver) return;
@@ -531,6 +543,44 @@ function onModalClick(e) {
     }
     return;
   }
+  const hire = e.target.closest('[data-hire]');
+  if (hire) {
+    const res = hireStaff(hire.dataset.hire);
+    if (res?.ok) {
+      playSfx('levelUp');
+      toast(`Hired ${res.name} as a ${res.role}!`, 'good', 'user', 3600);
+    } else if (res && res.reason === 'cash') {
+      playSfx('error');
+      toast('Not enough cash to hire this candidate.', 'bad', 'coin', 3600);
+    }
+    rerenderStaff(); return;
+  }
+  const dismiss = e.target.closest('[data-dismiss]');
+  if (dismiss) {
+    const removed = dismissStaff(dismiss.dataset.dismiss);
+    if (removed) {
+      playSfx('close');
+      toast(`${removed.name} left the shop.`, 'info', 'walk', 3000);
+    }
+    rerenderStaff(); return;
+  }
+  const post = e.target.closest('[data-post-listing]');
+  if (post) {
+    if (buyPart) {} // noop placeholder removed
+    if (state.cash < JOB_LISTING_FEE) { playSfx('error'); toast('Not enough cash to post a listing.', 'bad', 'coin', 3000); return; }
+    state.cash -= JOB_LISTING_FEE;
+    const offers = generateJobOffers(4);
+    playSfx('click');
+    toast(`Posted a listing — ${offers.length} new offers on the board.`, 'good', 'sparkle', 3000);
+    rerenderStaff(); return;
+  }
+  const refresh = e.target.closest('[data-refresh-offers]');
+  if (refresh) {
+    generateJobOffers(3);
+    playSfx('click');
+    toast('Refreshed the job board.', 'info', 'rotate', 2500);
+    rerenderStaff(); return;
+  }
   const collect = e.target.closest('[data-collect]');
   if (collect) { const t = findTicket(collect.dataset.collect); if (t) completeDelivery(t); return; }
   if (e.target.closest('#btnNextDay')) { advanceDay(); return; }
@@ -556,6 +606,7 @@ function bindEvents() {
     handleIdleAction(e);
   });
   el.btnShop.addEventListener('click', () => openShop('parts'));
+  el.btnStaff.addEventListener('click', () => openStaff());
   el.btnHelp.addEventListener('click', openHelp);
   el.btnSound.addEventListener('click', toggleSound);
   el.modalRoot.addEventListener('click', onModalClick);
@@ -568,7 +619,7 @@ function bindEvents() {
     }
     if (e.key !== 'Escape') return;
     if (document.body.classList.contains('mg-open')) return;
-    if (ui.modal === 'shop' || ui.modal === 'help' || ui.modal === 'confirm') { closeModal(); playSfx('close'); }
+    if (ui.modal === 'shop' || ui.modal === 'help' || ui.modal === 'confirm' || ui.modal === 'staff') { closeModal(); playSfx('close'); }
   });
   window.addEventListener('beforeunload', () => { if (state && !state.dayOver) saveState(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && state && !state.dayOver) saveState(); });
@@ -589,6 +640,7 @@ function init() {
   } else {
     setState(newGameState());
     seedDayStart();
+    generateJobOffers();
     saveState();
     needCreate = true;
   }

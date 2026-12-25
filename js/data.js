@@ -1,4 +1,5 @@
 // FIXWIRE — game data: appliances, faults, parts, upgrades, customers
+import { hashStr } from './art.js';
 
 export const PARTS = {
   fuse: {
@@ -337,3 +338,59 @@ export const BACKGROUNDS = [
 ];
 
 export const AVATAR_SEEDS = ['Fix', 'Wire', 'Volt', 'Spark', 'Amp', 'Ohm', 'Watt', 'Joule'];
+
+/* ------------------------------------------------------------------ */
+/* Staff & job offers                                                 */
+/* ------------------------------------------------------------------ */
+export const STAFF_ROLES = {
+  apprentice: {
+    name: 'Apprentice', short: 'Apprentice', tag: 'Learning the ropes',
+    wage: 12, seats: 1, skill: 1, cost: 0,
+    desc: 'Works slow and makes the occasional mistake, but cheap and eager.',
+  },
+  technician: {
+    name: 'Technician', short: 'Technician', tag: 'Dependable help',
+    wage: 28, seats: 2, skill: 2, cost: 200,
+    desc: 'Solid all-rounder. Handles most appliances and small electronics.',
+  },
+  master: {
+    name: 'Master Tech', short: 'Master Tech', tag: 'Top-tier help',
+    wage: 52, seats: 3, skill: 3, cost: 500,
+    desc: 'Fast, precise, and can take on PCs, consoles and major appliances.',
+  },
+};
+
+export const STAFF_NAMES = [
+  'Jules Moretti', 'Darnell Hayes', 'Linh Pham', 'Omar Khalid', 'Tessa Crane',
+  'Diego Ruiz', 'Amina Diallo', 'Eli Vance', 'Suki Park', 'Benji Cruz',
+  'Mira Shah', 'Leo Graves', 'Nina Kowalski', 'Tariq Salem', 'Jesse Boone',
+];
+
+export function makeJobOffer(rngSeed) {
+  const r = makeRng(rngSeed);
+  const pick = (arr) => arr[Math.floor(r() * arr.length)];
+  const roleIds = Object.keys(STAFF_ROLES);
+  const roleId = pick(roleIds);
+  const role = STAFF_ROLES[roleId];
+  const name = pick(STAFF_NAMES);
+  const asking = Math.max(role.wage - 2, 4) + Math.floor(r() * 6);
+  return {
+    id: 'offer-' + Math.floor(r() * 1e9),
+    name, roleId, role, asking,
+    desc: role.desc,
+    available: true,
+  };
+}
+
+export const JOB_LISTING_FEE = 15;
+
+/* ------------------------------------------------------------------ */
+/* Small seeded RNG for job offer generation                          */
+/* ------------------------------------------------------------------ */
+export function makeRng(seed) {
+  let s = (hashStr(String(seed)) || 1) >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return (s >>> 8) / 16777216;
+  };
+}

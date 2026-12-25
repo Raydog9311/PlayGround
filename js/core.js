@@ -1,6 +1,7 @@
 // FIXWIRE — game state, ticket generation, economy
 import {
   DEVICES, FAULTS, PARTS, UPGRADES, RANKS, CUSTOMERS, BACKGROUNDS,
+  STAFF_ROLES, STAFF_NAMES, makeJobOffer, JOB_LISTING_FEE,
   GOAL_TARGET, GOAL_BONUS, DIAG_FEE, DAY_LENGTH, START_CASH, START_REP, START_PARTS,
 } from './data.js';
 import { hashStr } from './art.js';
@@ -59,6 +60,9 @@ export function newGameState() {
       playerName: 'Rookie', shopName: 'Fixwire',
       background: 'tinkerer', avatarSeed: 'Fix',
     },
+    staff: [],
+    jobOffers: [],
+    nextOfferId: 1001,
   };
 }
 
@@ -128,7 +132,10 @@ export function rankInfo(total) {
   };
 }
 
-export function seatCount() { return 1 + (state.upgrades.counter || 0); }
+export function seatCount() {
+  const staffSeats = (state.staff || []).reduce((sum, s) => sum + (STAFF_ROLES[s.roleId]?.seats || 0), 0);
+  return 1 + (state.upgrades.counter || 0) + staffSeats;
+}
 export function getActive() {
   if (!state || !state.activeId) return null;
   return state.queue.find((t) => t.id === state.activeId) || null;
@@ -347,6 +354,57 @@ export function buyUpgrade(key) {
   return { key, up, level: lvl + 1, cost, patienceBoost };
 }
 
+/* ------------------------------------------------------------------ */
+/* Staff & job offers                                                 */
+/* ------------------------------------------------------------------ */
+export function staffWagesTotal() {
+  return (state.staff || []).reduce((sum, s) => sum + STAFF_ROLES[s.roleId].wage, 0);
+}
+
+export function staffSeatBonus() {
+  return (state.staff || []).reduce((sum, s) => sum + (STAFF_ROLES[s.roleId]?.seats || 0), 0);
+}
+
+export function generateJobOffers(count = 3) {
+  const seedBase = state.day * 1000 + state.nextOfferId;
+  const offers = [];
+  for (let i = 0; i < count; i++) {
+    const offer = makeJobOffer(seedBase + i);
+    offer.id = 'offer-' + (state.nextOfferId + i);
+    state.nextOfferId += 1;
+    offers.push(offer);
+  }
+  state.jobOffers = offers;
+  return offers;
+}
+
+export function hireStaff(offerId) {
+  const offer = state.jobOffers.find((o) => o.id === offerId && o.available);
+  if (!offer) return null;
+  const role = STAFF_ROLES[offer.roleId];
+  if (state.cash < role.cost) return { ok: false, reason: 'cash' };
+  state.cash -= role.cost;
+  state.staff.push({
+    id: 'staff-' + Date.now() + Math.floor(Math.random() * 1000),
+    name: offer.name,
+    roleId: offer.roleId,
+    hiredDay: state.day,
+    skill: role.skill,
+  });
+  offer.available = false;
+  state.jobOffers = state.jobOffers.filter((o) => o.id !== offerId);
+  saveState();
+  return { ok: true, name: offer.name, role: role.name, cost: role.cost };
+}
+
+export function dismissStaff(staffId) {
+  const idx = (state.staff || []).findIndex((s) => s.id === staffId);
+  if (idx < 0) return null;
+  const removed = state.staff.splice(idx, 1)[0];
+  saveState();
+  return removed;
+}
+
 export function removeExpired(ticket, wasActive) {
   state.queue = state.queue.filter((t) => t.id !== ticket.id);
   if (state.activeId === ticket.id) state.activeId = null;
@@ -359,14 +417,15 @@ export function endDayState() {
   if (state.dayOver) return null;
   const t = state.today;
   const rent = 30 + state.day * 5;
+  const wages = staffWagesTotal();
   const rolled = state.queue.length;
   const earnedBeforeRent = t.invoice + t.tips + t.bonus;
   const cashBefore = state.cash;
-  state.cash -= rent;
+  state.cash -= rent + wages;
   const summary = {
     day: state.day, fixed: t.fixed, perfect: t.perfect, lost: t.lost, rolled,
-    invoice: t.invoice, tips: t.tips, bonus: t.bonus, spent: t.spent, rent,
-    earned: earnedBeforeRent, net: earnedBeforeRent - rent,
+    invoice: t.invoice, tips: t.tips, bonus: t.bonus, spent: t.spent, rent, wages,
+    earned: earnedBeforeRent, net: earnedBeforeRent - rent - wages,
     cashBefore, cashAfter: state.cash,
     repStart: t.repStart, repEnd: state.reputation,
     goalMet: t.fixed >= GOAL_TARGET,
@@ -387,4 +446,5 @@ export function advanceDayState() {
   state.activeId = null;
   state.today = freshToday();
   seedDayStart();
+  generateJobOffers();
 }

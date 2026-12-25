@@ -1,12 +1,14 @@
 // FIXWIRE — pure HTML/SVG markup builders
 import {
   DEVICES, FAULTS, PARTS, PART_ORDER, UPGRADES, RANKS, DELIVERY_LINES,
-  BACKGROUNDS, AVATAR_SEEDS, GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
+  BACKGROUNDS, AVATAR_SEEDS, STAFF_ROLES, STAFF_NAMES, JOB_LISTING_FEE,
+  GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
 } from './data.js';
 import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg, hashStr } from './art.js';
 import {
   state, rankInfo, invoiceBreakdown, deliveryNumbers, money, signedMoney, signedNum,
   fmtPatience, patPct, seatCount, ACTION_LABELS, PART_ICON, getActive, findTicket, clamp, pick,
+  staffWagesTotal,
 } from './core.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -680,6 +682,79 @@ export function createMarkup({ playerName = '', shopName = '', background = 'tin
         <div class="create-actions">
           <button class="btn btn-primary btn-xl" type="button" data-create-go>${icon('play')} Open my shop</button>
         </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Staff / job offers screen                                          */
+/* ------------------------------------------------------------------ */
+export function staffMarkup() {
+  const staff = state.staff || [];
+  const offers = state.jobOffers || [];
+  const wages = staffWagesTotal ? staffWagesTotal() : 0;
+  return `<div class="modal-layer is-open" id="staffModal">
+    <div class="modal-backdrop" data-close="staff"></div>
+    <div class="modal staff-modal" role="dialog" aria-modal="true" aria-labelledby="staffTitle">
+      <header class="modal-head">
+        <div class="mh-title">
+          <span class="mh-ico">${icon('user')}</span>
+          <div><span class="eyebrow">HELP WANTED</span><h2 id="staffTitle">Job offers &amp; staff</h2></div>
+        </div>
+        <div class="mh-right">
+          <span class="modal-cash">${icon('coin')} ${money(state.cash)}</span>
+          <button class="icon-btn modal-x" type="button" data-close="staff" aria-label="Close">${icon('close')}</button>
+        </div>
+      </header>
+      <div class="staff-scroll">
+        <section class="staff-section">
+          <div class="sec-head"><span class="eyebrow">YOUR TEAM</span><span class="sec-count">${staff.length} hired</span></div>
+          <div class="staff-list">
+            ${staff.length ? staff.map((s) => {
+              const role = STAFF_ROLES[s.roleId];
+              return `<div class="staff-card">
+                <div class="staff-avatar">${avatarSvg(hashStr(s.name), 40)}</div>
+                <div class="staff-info">
+                  <div class="staff-name">${esc(s.name)} <span class="staff-role">${role.name}</span></div>
+                  <div class="staff-wage">${icon('coin')} ${money(role.wage)}/day</div>
+                  <div class="staff-seats">${icon('counter')} +${role.seats} queue seat${role.seats === 1 ? '' : 's'}</div>
+                </div>
+                <button class="btn btn-soft btn-sm" type="button" data-dismiss="${s.id}" title="Let ${esc(s.name)} go">${icon('walk')} Dismiss</button>
+              </div>`;
+            }).join('') : `<div class="empty-note">No staff yet. Post a listing and hire your first helper.</div>`}
+          </div>
+          <div class="staff-wages-note">${icon('coin')} Total wages: <b>${money(wages)}/day</b> · deducted at close of business</div>
+        </section>
+
+        <section class="staff-section">
+          <div class="sec-head"><span class="eyebrow">JOB OFFERS</span><span class="sec-count">${offers.length} available</span></div>
+          <div class="offer-list">
+            ${offers.length ? offers.map((o) => {
+              const role = STAFF_ROLES[o.roleId];
+              const affordable = state.cash >= role.cost;
+              return `<div class="offer-card ${affordable ? '' : 'is-unaffordable'}">
+                <div class="offer-left">
+                  <div class="offer-avatar">${avatarSvg(hashStr(o.name), 36)}</div>
+                  <div class="offer-info">
+                    <div class="offer-name">${esc(o.name)} <span class="offer-role">${role.name}</span></div>
+                    <div class="offer-desc">${role.desc}</div>
+                  </div>
+                </div>
+                <div class="offer-right">
+                  <div class="offer-cost">${icon('coin')} ${money(role.cost)} to hire</div>
+                  <button class="btn ${affordable ? 'btn-primary' : 'btn-ghost'} btn-sm" type="button" data-hire="${o.id}" ${!affordable ? 'disabled' : ''}>
+                    ${affordable ? icon('play') + ' Hire' : icon('coin') + ' Too pricey'}
+                  </button>
+                </div>
+              </div>`;
+            }).join('') : `<div class="empty-note">No offers on the board right now. Post a listing to attract candidates.</div>`}
+          </div>
+          <div class="offer-actions">
+            <button class="btn btn-soft" type="button" data-post-listing>${icon('sparkle')} Post a job listing · ${money(JOB_LISTING_FEE)}</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-refresh-offers>${icon('rotate')} Refresh offers</button>
+          </div>
+        </section>
       </div>
     </div>
   </div>`;
