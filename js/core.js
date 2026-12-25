@@ -140,13 +140,8 @@ export function loadState() {
         t.customer = { name: 'Walk-in', seed: hashStr(t.id || 'ticket') };
       }
       t.customer.gender = t.customer.gender || customerGenderFor(t.customer.seed);
-      if (!t.special && (typeof t.story !== 'string' || !t.story || t.storyModel !== t.model)) {
-        t.story = customerStoryFor(t.device, t.model);
-      } else if (typeof t.story !== 'string' || !t.story) {
-        t.story = customerStoryFor(t.device, t.model);
-      }
+      if (typeof t.story !== 'string' || !t.story) t.story = customerStoryFor(t.device);
       t.special = t.special || null;
-      if (!t.special) t.storyModel = t.model;
       t.revealed = !!t.revealed;
     }
     st.queue = st.queue.filter((t) => t.faults && t.faults.length);
@@ -312,8 +307,7 @@ export function makeTicket(overrides = {}) {
   return {
     id: `t-${seq}`, no: String(seq), seq, device: deviceId, model,
     customer: { name: customerName, seed, gender: customerGenderFor(seed) }, quote,
-    story: special?.story || customerStoryFor(deviceId, model),
-    storyModel: special ? null : model,
+    story: special?.story || customerStoryFor(deviceId),
     special: special ? special.id : null,
     faults: faultIds.map((id) => ({ id, fixed: false, quality: 0 })),
     revealed: false, patience: patienceMax, patienceMax,

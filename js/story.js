@@ -219,14 +219,14 @@ export function checkUnlocks(cond, state) {
 /* Narrative flavor attached to tickets so repairs feel personal. */
 export const CUSTOMER_STORIES = {
   small_appliance: [
-    `It's been with me for years — I'd hate to have to replace it.`,
-    `It stopped working right in the middle of a busy morning.`,
-    `I bought this second-hand. It's old, but it's mine.`,
+    `It's my grandmother's toaster — she used it every morning for forty years. I couldn't bear to throw it out.`,
+    `Burnt toast every time. My kids won't eat it, so I've been eating cereal for a week.`,
+    `I bought this at a flea market. It's old, but it's mine.`,
   ],
   power_tool: [
+    `My dad gave me this drill when I bought my first place. I want to keep it working for him.`,
     `I use this for my woodworking side gig. Every hour it's down is money I'm not making.`,
     `I dropped it off the ladder and it hasn't sounded right since.`,
-    `This tool has gotten me through a dozen weekend projects.`,
   ],
   desktop_pc: [
     `This is my gaming rig — I built it myself. My entire save file is on that drive.`,
@@ -234,9 +234,9 @@ export const CUSTOMER_STORIES = {
     `My kid uses this for school. They have a project due Monday.`,
   ],
   kitchen_appliance: [
-    `This has seen me through three apartments. I'm not ready to let go.`,
-    `It broke the night before my sister's visit. I need it working.`,
-    `It died this morning and I've been grabbing takeout ever since. It's adding up.`,
+    `My rice cooker broke the night before my sister's visit. She makes the best rice in the family.`,
+    `This microwave has seen me through three apartments. I'm not ready to let go.`,
+    `My coffee maker died and I've been buying coffee out every morning. It's adding up.`,
   ],
   game_console: [
     `My daughter saved her allowance for months to buy this. I can't tell her it's broken.`,
@@ -244,148 +244,13 @@ export const CUSTOMER_STORIES = {
     `My friends and I have game night every Friday. I can't let them down.`,
   ],
   major_appliance: [
-    `It died with a full load inside. I've been doing laundry at the laundromat.`,
-    `It's making a noise like a dying robot. All our food is at risk.`,
-    `It won't start and we have a newborn. Laundry piles up fast.`,
-  ],
-};
-
-/* Stories tied to the exact model on the ticket, so a kettle never gets a
- * toaster story (and a sander never gets a drill story). */
-export const MODEL_STORIES = {
-  toaster: [
-    `It's my grandmother's toaster — she used it every morning for forty years. I couldn't bear to throw it out.`,
-    `Burnt toast every time. My kids won't eat it, so I've been eating cereal for a week.`,
-    `I bought this toaster at a flea market. It's old, but it's mine.`,
-  ],
-  kettle: [
-    `My kettle takes forever to boil, then clicks off before the water is even warm.`,
-    `My flatmate borrowed my kettle and brought it back dead. I need my morning tea.`,
-    `This kettle was a housewarming gift. It still looks fine, it just won't heat up.`,
-  ],
-  'desk fan': [
-    `My desk fan started rattling and now it barely spins. The office gets stuffy by noon.`,
-    `I've had this fan since college. It got me through every summer, and now it's dead quiet.`,
-    `The fan wobbles and cuts out whenever I tilt it. I can't sleep without the white noise.`,
-  ],
-  'hair dryer': [
-    `My hair dryer only blows cold air now. I've got an early meeting and no plan B.`,
-    `It sparked at the plug and stopped. I unplugged it fast, but I really need it back.`,
-    `My old hair dryer has been through a decade of mornings. Help me keep it going.`,
-  ],
-  blender: [
-    `My blender smells like hot plastic when I turn it on, then it just stops.`,
-    `I make smoothies every morning. Without this blender my breakfast is a sad banana.`,
-    `The blades spin for a second and then everything stops. Smoothie hour is in danger.`,
-  ],
-  'cordless drill': [
-    `My dad gave me this drill when I bought my first place. I want to keep it working for him.`,
-    `The battery is fine, but the drill barely turns. I have shelves to hang this weekend.`,
-    `It was working fine until I tried to drive a screw into oak. Now it just whines.`,
-  ],
-  'orbital sander': [
-    `My sander leaves swirl marks and then stalls out. I'm refinishing a table for my sister.`,
-    `The pad barely moves. I need it smooth before the varnish goes on this weekend.`,
-    `I borrowed this sander from a neighbor and it died on the first board. Help me out.`,
-  ],
-  'circular saw': [
-    `The saw spins up, then cuts out halfway through a sheet of plywood.`,
-    `I've got a deck to finish and my circular saw won't hold speed under load.`,
-    `It started smoking on the last cut. I need it fixed before the crew shows up.`,
-  ],
-  'angle grinder': [
-    `My angle grinder vibrates hard and then stops. I'm restoring an old bike frame.`,
-    `It bogged down and died in the middle of grinding a weld. I need it back in action.`,
-    `The disc spins for a moment, then nothing. I've got a fence to prep this week.`,
-  ],
-  'tower rig': [
-    `This is my gaming rig — I built it myself. My entire save file is on that drive.`,
-    `It's my tower rig and it won't wake up. I work from home, so I'm stuck.`,
-    `My friends and I have a raid tonight. The tower refuses to power on.`,
-  ],
-  'office mini': [
-    `This little office mini runs our shop's booking system. Without it we're writing receipts by hand.`,
-    `It shuts down every time I open the spreadsheet. I need it stable for Monday.`,
-    `I use it for schoolwork. It has my whole thesis draft on it.`,
-  ],
-  'gaming battlestation': [
-    `My gaming battlestation froze mid-match and now there's no picture at all.`,
-    `I saved up a long time for this rig. It boots up, then loops right back to the logo.`,
-    `The fans spin like a jet and it shuts off after five minutes of play.`,
-  ],
-  workstation: [
-    `My workstation is where I edit video. Without it, I can't deliver this project.`,
-    `It crashes under load and the case gets hot enough to cook on.`,
-    `I work from home and this machine is my entire office. Please bring it back.`,
-  ],
-  microwave: [
-    `This microwave has seen me through three apartments. It runs, but nothing gets hot.`,
-    `It hums and stops, and the door latch feels loose. I'm not ready to let go.`,
-    `My microwave spins the plate but stays cold. Dinner is on hold.`,
-  ],
-  'rice cooker': [
-    `My rice cooker broke the night before my sister's visit. She makes the best rice in the family.`,
-    `It clicks on, then gives up before the water even warms.`,
-    `My family uses this rice cooker every single day. Please get it back to us.`,
-  ],
-  'coffee maker': [
-    `My coffee maker died and I've been buying coffee out every morning. It's adding up.`,
-    `It powers on, then nothing comes out. I can't start the day like this.`,
-    `The switch feels stuck and the pot stays cold. I miss my morning brew.`,
-  ],
-  'slow cooker': [
-    `My slow cooker won't heat up and Sunday dinner is counting on it.`,
-    `The lid latch is broken and the switch sticks. I've got a stew planned for the weekend.`,
-    `It warmed up for a minute and then quit. I need it for a family gathering.`,
-  ],
-  'orbit deck': [
-    `My daughter saved her allowance for months to buy this Orbit Deck. I can't tell her it's broken.`,
-    `The Orbit Deck grinds and won't read a single cartridge. Game night is Friday.`,
-    `It boots up but the controller drifts all over the menu.`,
-  ],
-  'pixelpal advance': [
-    `My PixelPal Advance won't load cartridges anymore. I've had it since I was a kid.`,
-    `The screen flickers and the sound dies, but I still love this little handheld.`,
-    `My nephew is visiting this weekend and the PixelPal is the only game he plays.`,
-  ],
-  'nova switch': [
-    `The Nova Switch overheats after a few minutes and shuts down mid-game.`,
-    `It froze on the boot logo and now it won't start. My weekly game night needs it.`,
-    `The dock works, but the Nova Switch has no picture at all.`,
-  ],
-  'blaze go': [
-    `My Blaze Go is stuck on the logo screen. I take it on every train ride.`,
-    `The disc drive clicks and groans, then gives up. I need it fixed before the weekend.`,
-    `It runs hot and the controller sticks. Help me get it back in shape.`,
-  ],
-  fridge: [
-    `Our fridge is making a noise like a dying robot. All our food is at risk.`,
-    `The fridge runs for a minute and then quits. I've already lost a carton of milk.`,
-    `It's warm inside and the motor won't kick in. Please hurry.`,
-  ],
-  'washing machine': [
     `The washing machine died with a full load inside. I've been doing laundry at the laundromat.`,
-    `It fills with water, then just stops. I have two kids and zero clean shirts.`,
-    `The drum won't spin and the door latch is stuck. Help me get laundry going again.`,
-  ],
-  dryer: [
+    `Our fridge is making a noise like a dying robot. All our food is at risk.`,
     `The dryer won't start and we have a newborn. Laundry piles up fast.`,
-    `It tumbles but never heats up. Every load comes out damp.`,
-    `The dryer smells hot and shuts off after a few minutes. I don't dare leave it running.`,
-  ],
-  dishwasher: [
-    `Our dishwasher puddles water and won't drain. The kitchen is a disaster.`,
-    `It runs through the cycle but the dishes come out dirty and cold.`,
-    `The door won't latch and the control board is dead. Please help.`,
   ],
 };
 
-export function customerStoryFor(deviceId, model = '') {
-  const key = String(model || '').trim().toLowerCase();
-  if (key && MODEL_STORIES[key]) {
-    const pool = MODEL_STORIES[key];
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
+export function customerStoryFor(deviceId) {
   const pool = CUSTOMER_STORIES[deviceId] || CUSTOMER_STORIES.small_appliance;
   return pool[Math.floor(Math.random() * pool.length)];
 }
