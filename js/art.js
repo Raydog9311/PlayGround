@@ -100,6 +100,12 @@ export function deviceThumb(type) {
     camera: `<rect x="7" y="14" width="27" height="23" rx="5" fill="#26222c" stroke="#5a5365"/><path d="M14 14l3-4h8l3 4" fill="#26222c" stroke="#5a5365" stroke-linejoin="round"/><circle cx="31" cy="26" r="10" fill="#17151d" stroke="${a}" stroke-width="3.2"/><circle cx="31" cy="26" r="4.4" fill="${a}" opacity=".75"/><rect x="11" y="19" width="8" height="6" rx="1.5" fill="${a}"/>`,
     speaker: `<rect x="12" y="8" width="24" height="33" rx="8" fill="#24202b" stroke="#5a5365"/><path d="M18 8c0-4 12-4 12 0" fill="none" stroke="#5a5365" stroke-width="2.5"/><circle cx="24" cy="27" r="8.5" fill="#13121a" stroke="${a}" stroke-width="2.5"/><circle cx="24" cy="27" r="3.2" fill="${a}"/><circle cx="19" cy="14" r="1.3" fill="${a}"/><circle cx="24" cy="14" r="1.3" fill="${a}" opacity=".5"/><circle cx="29" cy="14" r="1.3" fill="${a}" opacity=".5"/>`,
     smartwatch: `<rect x="19" y="3" width="10" height="14" rx="4" fill="#3a3346"/><rect x="19" y="31" width="10" height="14" rx="4" fill="#3a3346"/><rect x="13" y="12" width="22" height="24" rx="8" fill="#24202b" stroke="#5a5365"/><rect x="16" y="15" width="16" height="18" rx="5" fill="${a}"/><path d="M24 20v5l3 2" stroke="#1b1820" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="35" y="19" width="3" height="6" rx="1.5" fill="${a}"/>`,
+    small_appliance: `<rect x="8" y="14" width="32" height="24" rx="4" fill="#e7e2da" stroke="#8a8378"/><rect x="13" y="14" width="9" height="22" rx="1.5" fill="#2d2d2d"/><rect x="26" y="14" width="9" height="22" rx="1.5" fill="#2d2d2d"/><rect x="39" y="22" width="4" height="9" rx="1.5" fill="${a}"/>`,
+    power_tool: `<rect x="13" y="17" width="22" height="17" rx="4" fill="#2d2d2d" stroke="#5a5365"/><rect x="15" y="33" width="11" height="12" rx="2" fill="#1b1820"/><rect x="35" y="22" width="7" height="7" rx="1.5" fill="${a}"/><path d="M42 25.5h4" stroke="#c7cfda" stroke-width="3" stroke-linecap="round"/>`,
+    desktop_pc: `<rect x="6" y="8" width="36" height="23" rx="2.5" fill="#1b1820" stroke="#5a5365"/><rect x="9" y="11" width="30" height="17" rx="1.5" fill="${a}" opacity=".85"/><path d="M24 31v8M14 40h20" stroke="#8f889e" stroke-width="3" stroke-linecap="round"/>`,
+    kitchen_appliance: `<rect x="7" y="11" width="34" height="26" rx="4" fill="#eef2f5" stroke="#5a6572"/><rect x="11" y="15" width="18" height="18" rx="2" fill="#2d343a"/><rect x="31" y="15" width="5" height="5" rx="1" fill="${a}"/><rect x="31" y="23" width="5" height="5" rx="1" fill="#5a6572"/>`,
+    game_console: `<rect x="5" y="15" width="38" height="20" rx="9" fill="#24202b" stroke="#5a5365"/><rect x="8" y="15" width="11" height="20" rx="7" fill="${a}"/><rect x="29" y="15" width="11" height="20" rx="7" fill="#ff8b7b"/><rect x="17" y="18" width="14" height="14" rx="2" fill="#0f1020" stroke="#5a5365"/><circle cx="13.5" cy="25" r="2.3" fill="#1b1820"/><circle cx="34.5" cy="25" r="2.3" fill="#1b1820"/>`,
+    major_appliance: `<rect x="11" y="6" width="26" height="38" rx="4" fill="#1c2026" stroke="#5a6572"/><path d="M11 19h26" stroke="#5a6572" stroke-width="1.6"/><rect x="31" y="11" width="2.5" height="5" rx="1" fill="${a}"/><rect x="31" y="23" width="2.5" height="8" rx="1" fill="${a}"/>`,
   };
   return `<svg viewBox="0 0 48 48" class="thumb-svg" aria-hidden="true">${shapes[type] || shapes.phone}</svg>`;
 }
@@ -218,6 +224,12 @@ const HOTSPOTS = {
   camera: { cracked_screen: [44, 76], stuck_lens: [334, 110], bad_camera: [276, 86], dead_battery: [228, 248], board_short: [54, 244] },
   speaker: { board_short: [292, 82], dead_speaker: [294, 164], dead_battery: [66, 170], liquid_damage: [70, 236], bad_port: [108, 250] },
   smartwatch: { cracked_screen: [110, 96], calibration: [250, 126], dead_battery: [250, 184], liquid_damage: [110, 204], bad_port: [244, 248] },
+  small_appliance: { burnt_fuse: [176, 88], frayed_cord: [222, 232], bad_switch: [154, 160], burnt_heating_element: [186, 120] },
+  power_tool: { burnt_motor: [178, 144], worn_brushes: [180, 196], frayed_cord: [206, 226], bad_switch: [180, 106], seized_gear: [206, 92] },
+  desktop_pc: { dead_psu: [294, 210], dead_gpu: [180, 108], overheating_cpu: [300, 150], corrupt_os: [180, 110], control_board: [146, 100] },
+  kitchen_appliance: { burnt_fuse: [188, 84], burnt_heating_element: [180, 150], bad_switch: [186, 210], control_board: [160, 108], door_latch: [216, 176] },
+  game_console: { dead_disc_drive: [180, 202], controller_drift: [232, 232], overheating_cpu: [180, 64], corrupt_os: [180, 130], burnt_fuse: [114, 188] },
+  major_appliance: { burnt_motor: [172, 92], control_board: [178, 128], burnt_heating_element: [180, 202], water_valve: [222, 232], seized_gear: [172, 92] },
 };
 
 /* ------------------------------------------------------------------ */
@@ -614,7 +626,70 @@ const ART = {
   tablet: tabletArt, camera: cameraArt, speaker: speakerArt, smartwatch: smartwatchArt,
   small_appliance: smallApplianceArt, power_tool: powerToolArt,
   kitchen_appliance: kitchenApplianceArt, major_appliance: majorApplianceArt,
+  desktop_pc: desktopPcArt, game_console: gameConsoleArt,
 };
+
+/* ------------------------------------------------------------------ */
+/* PC & console artwork                                                 */
+/* ------------------------------------------------------------------ */
+function desktopPcArt(has, p) {
+  const scrId = p + 'scr', caseId = p + 'case';
+  const psu = has('dead_psu'), gpu = has('dead_gpu'), hot = has('overheating_cpu');
+  const os = has('corrupt_os'), board = has('control_board');
+  const screen = os ? bootScreen(132, 78, 96, 64, 10, 'BOOT LOOP…')
+    : gpu ? `<rect x="130" y="78" width="100" height="64" rx="6" fill="#1a1f2b"/><path d="M130 100h100M130 120h100" stroke="#ff5e5e" stroke-width="2" opacity=".45"/><text x="180" y="118" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" font-weight="700" fill="#ff8a8a">NO SIGNAL</text>`
+    : `<rect x="130" y="78" width="100" height="64" rx="6" fill="#182234"/><rect x="142" y="90" width="30" height="4" rx="2" fill="#5fe3c4"/><rect x="142" y="100" width="54" height="4" rx="2" fill="#8fd3ff" opacity=".6"/><rect x="142" y="110" width="38" height="4" rx="2" fill="#8fd3ff" opacity=".4"/><rect x="142" y="122" width="20" height="8" rx="2" fill="#ffc55c"/>`;
+  return `
+    <defs>
+      <linearGradient id="${scrId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4356"/><stop offset="1" stop-color="#1e2533"/></linearGradient>
+      <linearGradient id="${caseId}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2d3340"/><stop offset="1" stop-color="#1b2029"/></linearGradient>
+    </defs>
+    <rect x="108" y="56" width="144" height="112" rx="10" fill="url(#${scrId})" stroke="#0f141c" stroke-width="3"/>
+    ${screen}
+    <rect x="166" y="168" width="28" height="26" rx="4" fill="#1b2029"/>
+    <rect x="132" y="194" width="96" height="12" rx="6" fill="#2d3340" stroke="#0f141c" stroke-width="2"/>
+    <rect x="272" y="86" width="46" height="132" rx="8" fill="url(#${caseId})" stroke="#0f141c" stroke-width="3"/>
+    <rect x="280" y="98" width="30" height="8" rx="3" fill="#111620"/>
+    <rect x="280" y="114" width="30" height="8" rx="3" fill="#111620"/>
+    <circle cx="295" cy="150" r="12" fill="#111620" stroke="${hot ? '#ff5e5e' : '#3a4356'}" stroke-width="3"/>
+    <path d="M295 150l6-6" stroke="#5fe3c4" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="286" cy="196" r="3.5" fill="${psu ? '#ff5e5e' : '#5fe3c4'}"/>
+    <circle cx="298" cy="196" r="3.5" fill="#ffc55c"/>
+    ${psu ? `<path d="M290 214l9-11-6 2 5-9" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${board ? `<rect x="134" y="90" width="26" height="20" rx="3" fill="#ff7b6e" opacity=".85"/><path d="M139 96h16M139 102h10" stroke="#2a120e" stroke-width="2.5"/>` : ''}
+    ${hot ? `<path d="M124 50c4 6 0 10 4 16M166 44c4 6 6 8 4 16M210 48c4 6 2 10 6 16" fill="none" stroke="#ff8a5c" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>` : ''}
+  `;
+}
+
+function gameConsoleArt(has, p) {
+  const bodyId = p + 'body', padId = p + 'pad', scrId = p + 'scr';
+  const disc = has('dead_disc_drive'), drift = has('controller_drift');
+  const hot = has('overheating_cpu'), os = has('corrupt_os'), fuse = has('burnt_fuse');
+  return `
+    <defs>
+      <linearGradient id="${bodyId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3542"/><stop offset="1" stop-color="#171b24"/></linearGradient>
+      <linearGradient id="${padId}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a4150"/><stop offset="1" stop-color="#222833"/></linearGradient>
+      <linearGradient id="${scrId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3350"/><stop offset="1" stop-color="#101425"/></linearGradient>
+    </defs>
+    <rect x="96" y="74" width="168" height="128" rx="14" fill="url(#${bodyId})" stroke="#0c1018" stroke-width="3"/>
+    ${os ? bootScreen(124, 92, 112, 76, 8, 'BOOT LOOP…') : `<rect x="124" y="92" width="112" height="76" rx="8" fill="url(#${scrId})" stroke="#0c1018" stroke-width="2"/>
+      <circle cx="180" cy="130" r="22" fill="none" stroke="#5fe3c4" stroke-width="3" opacity=".55"/>
+      <path d="M180 116l-7 15h14z" fill="#5fe3c4" opacity=".8"/>
+      <rect x="142" y="150" width="34" height="5" rx="2.5" fill="#8fd3ff" opacity=".5"/>`}
+    ${disc ? `<rect x="142" y="196" width="76" height="18" rx="4" fill="#0c1018"/><path d="M204 202l10 8M214 202l-10 8" stroke="#ff5e5e" stroke-width="3" stroke-linecap="round"/>` : `<rect x="142" y="196" width="76" height="10" rx="4" fill="#0c1018"/><circle cx="184" cy="201" r="2.5" fill="#5fe3c4"/>`}
+    <circle cx="114" cy="188" r="5" fill="${fuse ? '#ff5e5e' : '#ffc55c'}"/>
+    <circle cx="246" cy="188" r="5" fill="#8fd3ff"/>
+    ${hot ? `<path d="M120 64c4 6 0 10 4 16M180 56c4 6 6 8 4 16M238 64c4 6 2 10 6 16" fill="none" stroke="#ff8a5c" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>` : ''}
+    <g transform="translate(${drift ? '206 228' : '236 236'}) rotate(-8)">
+      <rect x="-34" y="-14" width="68" height="30" rx="13" fill="url(#${padId})" stroke="#0c1018" stroke-width="2.5"/>
+      <circle cx="-20" cy="1" r="7" fill="#141a22" stroke="#5a5365" stroke-width="2"/>
+      <circle cx="20" cy="1" r="7" fill="#141a22" stroke="#5a5365" stroke-width="2"/>
+      ${drift ? `<path d="M14 -3c6 0 8 4 4 8" fill="none" stroke="#ff5e5e" stroke-width="2.5" stroke-linecap="round"/><circle cx="22" cy="-4" r="3" fill="#ff5e5e"/>` : ''}
+      <rect x="-6" y="-1" width="4" height="4" rx="1" fill="${drift ? '#ff5e5e' : '#5fe3c4'}"/>
+      <rect x="2" y="-1" width="4" height="4" rx="1" fill="${drift ? '#ff5e5e' : '#5fe3c4'}"/>
+    </g>
+  `;
+}
 
 /* ------------------------------------------------------------------ */
 /* Appliance artwork                                                    */

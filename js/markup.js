@@ -1,9 +1,9 @@
 // FIXWIRE — pure HTML/SVG markup builders
 import {
   DEVICES, FAULTS, PARTS, PART_ORDER, UPGRADES, RANKS, DELIVERY_LINES,
-  GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
+  BACKGROUNDS, AVATAR_SEEDS, GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
 } from './data.js';
-import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg } from './art.js';
+import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg, hashStr } from './art.js';
 import {
   state, rankInfo, invoiceBreakdown, deliveryNumbers, money, signedMoney, signedNum,
   fmtPatience, patPct, seatCount, ACTION_LABELS, PART_ICON, getActive, findTicket, clamp, pick,
@@ -181,7 +181,7 @@ export function queueFootMarkup() {
         <b>${Math.min(fixed, GOAL_TARGET)}/${GOAL_TARGET}</b>
       </div>
       <div class="goal-pips" aria-hidden="true">${Array.from({ length: GOAL_TARGET }, (_, i) => `<i class="${i < fixed ? 'on' : ''}"></i>`).join('')}</div>
-      <p>${met ? `Goal smashed! Bonus of ${money(GOAL_BONUS)} is in the till.` : `Fix ${GOAL_TARGET} appliances today <span>+${money(GOAL_BONUS)} bonus</span>`}</p>
+      <p>${met ? `Goal smashed! Bonus of ${money(GOAL_BONUS)} is in the till.` : `Fix ${GOAL_TARGET} items today <span>+${money(GOAL_BONUS)} bonus</span>`}</p>
     </div>
     <div class="queue-meta">
       <span class="qm-hours">${icon('clock')} Open 9 AM – 6 PM</span>
@@ -285,7 +285,7 @@ export function ticketEmptyMarkup() {
     <ol class="mini-steps">
       <li><b>1</b><div><strong>Diagnose</strong><span>Run the scanner to expose every hidden fault.</span></div></li>
       <li><b>2</b><div><strong>Repair</strong><span>Unscrew, scrub, solder or reflash — each fault is its own hands-on mini-game.</span></div></li>
-      <li><b>3</b><div><strong>Collect</strong><span>Hand the appliance back, get paid, and earn bigger tips for quick, clean work.</span></div></li>
+      <li><b>3</b><div><strong>Collect</strong><span>Hand the item back, get paid, and earn bigger tips for quick, clean work.</span></div></li>
     </ol>
     <div class="te-actions">
       <button class="btn btn-ghost" type="button" data-idle-action="help">${icon('help')} How to play</button>
@@ -380,7 +380,7 @@ export function ticketScrollMarkup(t) {
     </div>
     ${!revealed ? `<div class="diag-cta">
       <span class="diag-ico">${icon('scan')}</span>
-      <div><b>Something’s not adding up.</b><small>Scan the appliance to uncover all ${total} faults before you pick up a tool.</small></div>
+      <div><b>Something’s not adding up.</b><small>Scan the item to uncover all ${total} faults before you pick up a tool.</small></div>
       <button class="btn btn-mint" type="button" data-action="diagnose">Run diagnostics</button>
     </div>` : ''}
     ${allFixed ? `<div class="ready-banner">${icon('check')}<div><b>Running like new!</b><small>Hand it back at the dock to collect your invoice plus tip.</small></div></div>` : ''}`;
@@ -482,7 +482,7 @@ export function helpMarkup() {
         <div class="help-steps">
           <article><span class="hs-num">1</span><h3>${icon('scan')} Diagnose</h3><p>Select a walk-in ticket and hit <b>Run full diagnostics</b>. The scanner reveals every hidden fault — and timers pause while you work.</p></article>
           <article><span class="hs-num">2</span><h3>${icon('wrench')} Repair</h3><p>Pick any fault and play its mini-game. Flawless work earns <b>3★</b>, which feeds into your tip. Parts come off the shelf or are bought at cost.</p></article>
-          <article><span class="hs-num">3</span><h3>${icon('coin')} Collect</h3><p>When every fault is fixed, <b>hand the appliance back</b> to collect the invoice and a tip. Customers who wait too long walk out and dent your reputation.</p></article>
+          <article><span class="hs-num">3</span><h3>${icon('coin')} Collect</h3><p>When every fault is fixed, <b>hand the item back</b> to collect the invoice and a tip. Customers who wait too long walk out and dent your reputation.</p></article>
           <article><span class="hs-num">4</span><h3>${icon('sparkle')} Grow</h3><p>Spend profit on parts and upgrades, climb the ranks, and finish each day with your daily goal and rent covered. The clock runs 9 AM–6 PM.</p></article>
         </div>
         <div class="help-grid">
@@ -500,8 +500,8 @@ export function helpMarkup() {
             <ul>
               <li>Invoices cover a diagnostic/bench fee, labour, and parts at cost, plus any rank or Shop Sign bonus.</li>
               <li>Tips grow with 3★ work, fast turnarounds and the Waiting Area.</li>
-              <li>Fix ${GOAL_TARGET} appliances in a day for a ${money(GOAL_BONUS)} bonus. Rent is charged when you close up.</li>
-              <li>Every delivered appliance counts toward your next rank, from Backyard Fixer to Shop Owner.</li>
+              <li>Fix ${GOAL_TARGET} items in a day for a ${money(GOAL_BONUS)} bonus. Rent is charged when you close up.</li>
+              <li>Every delivered repair counts toward your next rank, from Backyard Fixer to Shop Owner.</li>
             </ul>
           </section>
         </div>
@@ -554,7 +554,7 @@ export function deliveryMarkup(t, nums) {
         ${inv.bonus > 0 ? `<div class="r-row is-plus"><span>Rank &amp; Shop Sign bonus</span><b>+${money(inv.bonus)}</b></div>` : ''}
         <div class="r-row is-sub"><span>Invoice total</span><b>${money(inv.total)}</b></div>
         <div class="r-row is-tip"><span>Tip <small>${nums.tipReason} · patience ${Math.round(nums.ratio * 100)}%</small></span><b>+${money(nums.tip)}</b></div>
-        ${nums.goalBonus > 0 ? `<div class="r-row is-tip"><span>Daily goal bonus <small>${GOAL_TARGET} appliances fixed today</small></span><b>+${money(nums.goalBonus)}</b></div>` : ''}
+        ${nums.goalBonus > 0 ? `<div class="r-row is-tip"><span>Daily goal bonus <small>${GOAL_TARGET} items fixed today</small></span><b>+${money(nums.goalBonus)}</b></div>` : ''}
         <div class="r-total"><span>TOTAL</span><strong>${money(nums.total)}</strong></div>
       </div>
       <div class="delivery-meta">
@@ -630,6 +630,56 @@ export function confirmMarkup({ title, text, confirmLabel, iconName = 'clock' })
       <div class="confirm-actions">
         <button class="btn btn-ghost" type="button" data-confirm-cancel>Never mind</button>
         <button class="btn btn-danger" type="button" data-confirm-ok>${confirmLabel}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Character creation                                                   */
+/* ------------------------------------------------------------------ */
+export function createMarkup({ playerName = '', shopName = '', background = 'tinkerer', avatarSeed = 'Fix' } = {}) {
+  const bg = BACKGROUNDS.find((b) => b.id === background) || BACKGROUNDS[0];
+  return `<div class="modal-layer is-open" id="createModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal create-modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+      <header class="modal-head">
+        <div class="mh-title">
+          <span class="mh-ico">${icon('user')}</span>
+          <div><span class="eyebrow">NEW SHOP · NEW START</span><h2 id="createTitle">Create your character</h2></div>
+        </div>
+      </header>
+      <div class="create-scroll">
+        <div class="create-top">
+          <div class="create-avatar-preview" id="createAvatar">${avatarSvg(hashStr(avatarSeed), 88)}</div>
+          <div class="create-fields">
+            <label class="field"><span>Your name</span>
+              <input id="createName" type="text" maxlength="20" value="${esc(playerName)}" placeholder="Rookie" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="field"><span>Shop name</span>
+              <input id="createShop" type="text" maxlength="22" value="${esc(shopName)}" placeholder="Fixwire" autocomplete="off" spellcheck="false" />
+            </label>
+            <div class="create-look">
+              <span class="create-look-label">Look</span>
+              <div class="look-row">
+                ${AVATAR_SEEDS.map((s) => `<button type="button" class="look-btn ${s === avatarSeed ? 'is-active' : ''}" data-seed="${s}" title="Look ${s}">${avatarSvg(hashStr(s), 34)}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="create-section">
+          <h3>${icon('wrench')} Pick your background</h3>
+          <div class="create-bgs">
+            ${BACKGROUNDS.map((b) => `<button type="button" class="bg-card ${b.id === bg.id ? 'is-active' : ''}" data-bg="${b.id}">
+              <strong>${b.name}</strong>
+              <span>${b.desc}</span>
+              <em>${icon('sparkle')} ${b.perk}</em>
+            </button>`).join('')}
+          </div>
+        </div>
+        <div class="create-actions">
+          <button class="btn btn-primary btn-xl" type="button" data-create-go>${icon('play')} Open my shop</button>
+        </div>
       </div>
     </div>
   </div>`;

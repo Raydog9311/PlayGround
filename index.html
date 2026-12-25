@@ -14,11 +14,11 @@
 <body>
   <div id="app">
     <header class="topbar">
-      <div class="brand" aria-label="Fixwire Electronics Repair Co.">
+      <div class="brand" aria-label="Fixwire Electric Repair Co.">
         <span class="brand-mark" id="brandMark"></span>
         <div class="brand-text">
-          <strong>FIXWIRE</strong>
-          <span>ELECTRONICS REPAIR CO.</span>
+          <strong id="brandShop">FIXWIRE</strong>
+          <span id="brandOwner">ELECTRIC REPAIR CO.</span>
         </div>
       </div>
 
@@ -35,16 +35,16 @@
           <span class="hud-ico hud-ico-cash" id="hudCashIco"></span>
           <div class="hud-info">
             <span class="hud-label">CASH ON HAND</span>
-            <strong class="hud-value" id="hudCash">$120</strong>
+            <strong class="hud-value" id="hudCash">$40</strong>
           </div>
         </div>
         <span class="hud-sep" aria-hidden="true"></span>
         <div class="hud-block hud-rep" title="Reputation &amp; rank">
           <div class="hud-info">
-            <span class="hud-label">REPUTATION <i>·</i> <b id="hudRank">Curbside Tinkerer</b></span>
+            <span class="hud-label">REPUTATION <i>·</i> <b id="hudRank">Backyard Fixer</b></span>
             <div class="rep-row">
               <span class="rep-stars" id="hudRepStars"></span>
-              <b id="hudRepNum">3.8</b>
+              <b id="hudRepNum">2.0</b>
               <span class="rep-prog" title="Progress to next rank"><i id="hudRankFill"></i></span>
               <small id="hudRankNext">0/5</small>
             </div>
@@ -54,7 +54,7 @@
 
       <div class="top-actions">
         <button class="btn btn-shop" id="btnShop" type="button" title="Parts shelf &amp; shop upgrades">
-          <span class="btn-ico" id="btnShopIco"></span><span class="btn-txt">Supply shelf</span>
+          <span class="btn-ico" id="btnShopIco"></span><span class="btn-txt">Parts shelf</span>
         </button>
         <button class="icon-btn" id="btnHelp" type="button" aria-label="How to play &amp; settings" title="How to play &amp; settings">
           <span id="btnHelpIco"></span>
@@ -72,7 +72,7 @@
             <span class="eyebrow">WALK-IN QUEUE</span>
             <h2>Today's tickets</h2>
           </div>
-          <span class="count-pill" id="queueCount">0/3</span>
+          <span class="count-pill" id="queueCount">0/1</span>
         </div>
         <div class="queue-list" id="queueList"></div>
         <div class="queue-foot" id="queueFoot"></div>
@@ -83,7 +83,7 @@
         <div class="bench-glow" aria-hidden="true"></div>
         <div class="neon-sign" id="neonSign" aria-hidden="true">
           <span class="neon-main">FIXWIRE</span>
-          <small>ELECTRONICS · EST. 1987</small>
+          <small>ELECTRIC · PC · CONSOLES</small>
         </div>
         <div class="stage-top">
           <div class="stage-chip" id="stageChip"><i></i><span>BENCH 01 · OPEN</span></div>

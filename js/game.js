@@ -1,6 +1,6 @@
 // FIXWIRE — main controller: clock, input, rendering glue
 import {
-  DEVICES, FAULTS, PARTS, MORNING_LINES,
+  DEVICES, FAULTS, PARTS, MORNING_LINES, BACKGROUNDS,
   DAY_LENGTH, START_MINUTES, END_MINUTES,
 } from './data.js';
 import { icon, logoMark } from './art.js';
@@ -10,7 +10,7 @@ import {
   SAVE_KEY, state, setState, newGameState, loadState, saveState, clearSave, seedDayStart,
   getActive, findTicket, seatCount, rankInfo, invoiceBreakdown, deliveryNumbers, money, fmtPatience,
   patPct, clamp, pick, makeTicket, nextArrivalDelay, applyFaultFix, applyDelivery, buyPart, buyUpgrade,
-  removeExpired, endDayState, advanceDayState, PART_ICON, ACTION_LABELS,
+  removeExpired, endDayState, advanceDayState, createCharacter, PART_ICON, ACTION_LABELS,
 } from './core.js';
 import * as M from './markup.js';
 
@@ -19,6 +19,7 @@ const el = {};
 const ui = {
   busy: null, scanTicketId: null, scanStart: 0, scanDur: 2100,
   modal: null, confirmAction: null, shopTab: 'parts', saveAcc: 0, lastT: 0,
+  create: { playerName: '', shopName: '', background: 'tinkerer', avatarSeed: 'Fix' },
 };
 
 function cacheEls() {
@@ -34,6 +35,51 @@ function initChrome() {
   qs('#btnShopIco').innerHTML = icon('shop');
   qs('#btnHelpIco').innerHTML = icon('help');
   el.stageDecor.innerHTML = M.stageDecorSvg();
+}
+
+function applyBrand() {
+  const shop = (state.meta?.shopName || 'Fixwire').trim() || 'Fixwire';
+  const owner = (state.meta?.playerName || 'Rookie').trim() || 'Rookie';
+  const bs = qs('#brandShop'); if (bs) bs.textContent = shop.toUpperCase();
+  const bo = qs('#brandOwner'); if (bo) bo.textContent = `${owner} · ELECTRIC REPAIR CO.`;
+  const nm = qs('.neon-main'); if (nm) nm.textContent = shop.toUpperCase().slice(0, 12);
+  document.title = `${shop} — Electric Repair Co.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Character creation                                                   */
+/* ------------------------------------------------------------------ */
+function openCreate() {
+  ui.create = {
+    playerName: state.meta?.playerName || '',
+    shopName: state.meta?.shopName || 'Fixwire',
+    background: state.meta?.background || 'tinkerer',
+    avatarSeed: state.meta?.avatarSeed || 'Fix',
+  };
+  openModal(M.createMarkup(ui.create), 'create');
+}
+
+function captureCreateInputs() {
+  const nameEl = qs('#createName'), shopEl = qs('#createShop');
+  if (nameEl) ui.create.playerName = nameEl.value;
+  if (shopEl) ui.create.shopName = shopEl.value;
+}
+
+function rerenderCreate() {
+  captureCreateInputs();
+  el.modalRoot.innerHTML = M.createMarkup(ui.create);
+}
+
+function finishCreate() {
+  captureCreateInputs();
+  const res = createCharacter(ui.create);
+  closeModal(true);
+  applyBrand();
+  saveState();
+  renderAll();
+  playSfx('levelUp');
+  const shop = state.meta.shopName || 'Fixwire';
+  toast(`Welcome, ${state.meta.playerName}! ${shop} is officially open. Maya’s toaster is on the bench — run diagnostics to get started.`, 'gold', 'sparkle', 6000);
 }
 
 /* ------------------------------------------------------------------ */
@@ -76,6 +122,7 @@ function renderHud() {
   qs('#btnSoundIco').innerHTML = icon(soundOn ? 'sound' : 'mute');
   el.btnSound.setAttribute('aria-label', soundOn ? 'Mute sound' : 'Enable sound');
   el.btnSound.classList.toggle('is-off', !soundOn);
+  applyBrand();
 }
 
 function renderQueue() {
@@ -429,6 +476,19 @@ function handleIdleAction(e) {
 }
 
 function onModalClick(e) {
+  const bgBtn = e.target.closest('[data-bg]');
+  if (bgBtn) {
+    captureCreateInputs();
+    ui.create.background = bgBtn.dataset.bg;
+    rerenderCreate(); playSfx('click'); return;
+  }
+  const seedBtn = e.target.closest('[data-seed]');
+  if (seedBtn) {
+    captureCreateInputs();
+    ui.create.avatarSeed = seedBtn.dataset.seed;
+    rerenderCreate(); playSfx('click'); return;
+  }
+  if (e.target.closest('[data-create-go]')) { finishCreate(); return; }
   const closeEl = e.target.closest('[data-close]');
   if (closeEl) { closeModal(); playSfx('close'); return; }
   const cancel = e.target.closest('[data-confirm-cancel]');
@@ -501,6 +561,11 @@ function bindEvents() {
   el.modalRoot.addEventListener('click', onModalClick);
   window.addEventListener('pointerdown', () => FX.unlock(), { once: true });
   window.addEventListener('keydown', (e) => {
+    if (ui.modal === 'create' && e.key === 'Enter') {
+      const t = e.target;
+      if (t && (t.id === 'createName' || t.id === 'createShop')) { e.preventDefault(); finishCreate(); }
+      return;
+    }
     if (e.key !== 'Escape') return;
     if (document.body.classList.contains('mg-open')) return;
     if (ui.modal === 'shop' || ui.modal === 'help' || ui.modal === 'confirm') { closeModal(); playSfx('close'); }
@@ -518,18 +583,22 @@ function init() {
   let hadSave = false;
   try { hadSave = !!localStorage.getItem(SAVE_KEY); } catch { /* noop */ }
   const loaded = loadState();
+  let needCreate = false;
   if (loaded) {
     setState(loaded);
   } else {
     setState(newGameState());
     seedDayStart();
     saveState();
+    needCreate = true;
   }
   window.__fixwireSound = state.settings.sound !== false;
   bindEvents();
   renderAll();
   if (state.dayOver && state.lastSummary) {
     openModal(M.summaryMarkup(state.lastSummary), 'summary');
+  } else if (needCreate || !state.meta.created) {
+    openCreate();
   } else if (!hadSave) {
     setTimeout(() => toast('Welcome to Fixwire! Maya’s toaster is on the bench — run diagnostics to get started.', 'gold', 'sparkle', 5600), 500);
     state.meta.greeted = true; saveState();
