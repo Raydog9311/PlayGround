@@ -11,7 +11,7 @@ import {
   getActive, findTicket, seatCount, rankInfo, invoiceBreakdown, deliveryNumbers, money, fmtPatience,
   patPct, clamp, pick, makeTicket, nextArrivalDelay, applyFaultFix, applyDelivery, buyPart, sellPart,
   buyUpgrade, removeExpired, endDayState, advanceDayState, createCharacter, generateJobOffers, hireStaff, dismissStaff,
-  buyConsole, sellConsole, buyGame, sellGame,
+  buyConsole, sellConsole, buyGame, sellGame, applyGuess, collectDeposit, ticketProfitBreakdown,
   PART_ICON, ACTION_LABELS,
 } from './core.js';
 import * as M from './markup.js';
@@ -21,13 +21,16 @@ const el = {};
 const ui = {
   busy: null, scanTicketId: null, scanStart: 0, scanDur: 2100,
   modal: null, confirmAction: null, shopTab: 'parts', saveAcc: 0, lastT: 0,
+  activeTab: 'bench',
   create: { playerName: '', shopName: '', background: 'tinkerer', avatarSeed: 'Fix', gender: 'any' },
+  tutorial: { step: 0, active: false },
 };
 
 function cacheEls() {
   for (const id of ['hudDay', 'hudClock', 'hudClockFill', 'hudCash', 'hudRepNum', 'hudRank', 'hudRankFill', 'hudRankNext', 'hudRepStars',
     'queueCount', 'queueList', 'queueFoot', 'stageDecor', 'neonSign', 'stageChip', 'deviceWrap', 'scanOverlay', 'idleCard', 'benchDock',
-    'stageStamp', 'ticketScroll', 'ticketFoot', 'toastStack', 'modalRoot', 'minigameModal', 'btnShop', 'btnStaff', 'btnStory', 'btnHelp', 'btnSound']) el[id] = document.getElementById(id);
+    'stageStamp', 'ticketScroll', 'ticketFoot', 'toastStack', 'modalRoot', 'minigameModal', 'btnShop', 'btnStaff', 'btnStory', 'btnHelp', 'btnSound',
+    'tabBar', 'tabBench', 'tabQueue', 'tabTicket', 'benchPanel', 'queuePanel', 'ticketPanel']) el[id] = document.getElementById(id);
 }
 
 function initChrome() {
@@ -38,6 +41,9 @@ function initChrome() {
   qs('#btnStaffIco').innerHTML = icon('user');
   qs('#btnHelpIco').innerHTML = icon('help');
   el.stageDecor.innerHTML = M.stageDecorSvg();
+  qs('#tabBenchIco').innerHTML = icon('wrench');
+  qs('#tabQueueIco').innerHTML = icon('clock');
+  qs('#tabTicketIco').innerHTML = icon('ticket');
 }
 
 function applyBrand() {
@@ -82,6 +88,7 @@ function finishCreate() {
   saveState();
   renderAll();
   playSfx('levelUp');
+  startTutorial();
   const shop = state.meta.shopName || 'Fixwire';
   toast(`Welcome, ${state.meta.playerName}! ${shop} is officially open. Maya’s toaster is on the bench — run diagnostics to get started.`, 'gold', 'sparkle', 6000);
 }
@@ -169,6 +176,115 @@ function renderTicket() {
   el.ticketScroll.innerHTML = M.ticketScrollMarkup(t);
   el.ticketFoot.innerHTML = M.ticketFootMarkup(t);
   el.ticketFoot.hidden = !t;
+}
+
+/* ------------------------------------------------------------------ */
+/* Bottom tab bar (phone layout)                                      */
+/* ------------------------------------------------------------------ */
+
+function setTab(tab) {
+  ui.activeTab = tab;
+  if (el.tabBench) el.tabBench.classList.toggle('is-active', tab === 'bench');
+  if (el.tabQueue) el.tabQueue.classList.toggle('is-active', tab === 'queue');
+  if (el.tabTicket) el.tabTicket.classList.toggle('is-active', tab === 'ticket');
+  const bench = el.benchPanel; const queue = el.queuePanel; const ticket = el.ticketPanel;
+  if (bench) bench.hidden = tab !== 'bench';
+  if (queue) queue.hidden = tab !== 'queue';
+  if (ticket) ticket.hidden = tab !== 'ticket';
+  if (tab === 'bench') { renderBench(); renderTicket(); }
+  else if (tab === 'queue') { renderQueue(); }
+  else if (tab === 'ticket') { renderTicket(); }
+  updateLiveDom();
+}
+
+function initTabs() {
+  if (!el.tabBar) return;
+  el.tabBench.addEventListener('click', () => setTab('bench'));
+  el.tabQueue.addEventListener('click', () => setTab('queue'));
+  el.tabTicket.addEventListener('click', () => setTab('ticket'));
+  // Default to bench on phone
+  if (window.innerWidth <= 640) setTab('bench');
+}
+
+/* ------------------------------------------------------------------ */
+/* Guided first repair (tutorial)                                     */
+/* ------------------------------------------------------------------ */
+
+function startTutorial() {
+  if (!state || !state.meta || state.meta.tutorial.completed) return;
+  const firstEver = state.day === 1 && state.totalFixed === 0 && state.queue.length === 1;
+  if (!firstEver) return;
+  ui.tutorial.active = true;
+  ui.tutorial.step = 0;
+  renderTutorialOverlay();
+}
+
+function renderTutorialOverlay() {
+  if (!ui.tutorial.active) { el.modalRoot.innerHTML = ''; return; }
+  const step = ui.tutorial.step;
+  const t = getActive();
+  let highlight, title, body, skip;
+  if (step === 0) {
+    highlight = '[data-action="diagnose"]';
+    title = 'Step 1: Diagnose';
+    body = 'Run the scanner to uncover every hidden fault before you pick up a tool.';
+  } else if (step === 1) {
+    highlight = '[data-action="repair"]';
+    title = 'Step 2: Repair';
+    body = 'Pick a fault and play its mini-game to fix it.';
+  } else if (step === 2) {
+    highlight = '#dockPrimary';
+    title = 'Step 3: Hand back & collect';
+    body = 'All faults fixed. Hand the item back to get paid.';
+  } else {
+    ui.tutorial.active = false;
+    ui.tutorial.completed = true;
+    state.meta.tutorial.completed = true;
+    ui.modal = null;
+    saveState();
+    renderTutorialOverlay();
+    return;
+  }
+  skip = step < 2 ? `<button class="btn btn-ghost" type="button" data-tutorial-skip style="margin-top:10px">Skip tutorial</button>` : '';
+  const html = `<div class="tutorial-overlay">
+    <div class="tutorial-card">
+      <div class="tutorial-head"><span class="tutorial-step">Step ${step + 1} of 3</span>${skip}</div>
+      <h3>${title}</h3>
+      <p>${body}</p>
+      <button class="btn btn-primary btn-lg" type="button" data-tutorial-next>Got it</button>
+    </div>
+  </div>`;
+  el.modalRoot.innerHTML = html;
+  document.body.classList.add('modal-open');
+  ui.modal = 'tutorial';
+}
+
+function advanceTutorial() {
+  if (!ui.tutorial.active) return;
+  ui.tutorial.step += 1;
+  if (ui.tutorial.step >= 3) {
+    ui.tutorial.completed = true;
+    state.meta.tutorial.completed = true;
+    ui.modal = null;
+    saveState();
+  }
+  renderTutorialOverlay();
+}
+
+function bindTutorialEvents() {
+  el.modalRoot.addEventListener('click', (e) => {
+    if (ui.modal !== 'tutorial') return;
+    if (e.target.closest('[data-tutorial-next]')) { advanceTutorial(); return; }
+    if (e.target.closest('[data-tutorial-skip]')) {
+      ui.tutorial.active = false;
+      ui.tutorial.completed = true;
+      state.meta.tutorial.completed = true;
+      ui.modal = null;
+      saveState();
+      renderTutorialOverlay();
+      return;
+    }
+  });
 }
 
 function renderAll() {
@@ -388,7 +504,16 @@ function loop(now) {
 function runDiagnostics(t) {
   if (!t || t.revealed || ui.busy || ui.modal || state.dayOver) return;
   if (t.id !== state.activeId) return;
-  ui.busy = 'scan'; ui.scanTicketId = t.id; ui.scanStart = performance.now();
+  // If a guess was made, apply it to adjust scan duration
+  let scanDur = ui.scanDur;
+  let scanBonus = 0;
+  if (t.guess !== null && t.guessCorrect !== null) {
+    const guessResult = { correct: t.guessCorrect, scanDur: t.guessCorrect ? 1200 : 3000, bonus: t.guessCorrect ? 5 : 0 };
+    scanDur = guessResult.scanDur;
+    scanBonus = guessResult.bonus;
+  }
+  ui.busy = 'scan'; ui.scanTicketId = t.id; ui.scanStart = performance.now(); ui.scanDur = scanDur;
+  ui.scanBonus = scanBonus;
   playSfx('scanStart');
   renderBench(); updateLiveDom();
 }
@@ -407,10 +532,16 @@ function updateScan(now) {
   });
   if (p >= 1) {
     t.revealed = true;
-    ui.busy = null; ui.scanTicketId = null;
+    // Collect parts deposit upfront — prevents cash softlock
+    const deposit = collectDeposit ? collectDeposit(t) : 0;
+    if (ui.scanBonus) { t.scanBonus = ui.scanBonus; }
+    ui.busy = null; ui.scanTicketId = null; ui.scanDur = 2100; ui.scanBonus = 0;
     playSfx('scanDone');
-    toast(`Diagnosis complete — ${t.faults.length} fault${t.faults.length === 1 ? '' : 's'} found on the ${t.model}.`, 'good', 'scan');
+    const depMsg = deposit > 0 ? ` Deposit ${money(deposit)} collected upfront.` : '';
+    toast(`Diagnosis complete — ${t.faults.length} fault${t.faults.length === 1 ? '' : 's'} found on the ${t.model}.${depMsg}`, 'good', 'scan');
     saveState(); renderAll();
+    // Start tutorial step 2 after diagnosis
+    if (ui.tutorial.active && ui.tutorial.step === 1) { ui.tutorial.step = 2; startTutorial(); }
   }
 }
 
@@ -420,7 +551,10 @@ function updateScan(now) {
 function primaryAction() {
   const t = getActive();
   if (!t || ui.busy || ui.modal || state.dayOver) return;
-  if (!t.revealed) return runDiagnostics(t);
+  if (!t.revealed) {
+    if (t.guess === null) return runDiagnostics(t);
+    return runDiagnostics(t);
+  }
   const next = t.faults.find((f) => !f.fixed);
   if (next) return startRepair(t, next.id);
   handBack(t);
@@ -684,7 +818,18 @@ function bindEvents() {
   el.idleCard.addEventListener('click', handleIdleAction);
   el.ticketScroll.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
+    const guessBtn = e.target.closest('[data-guess]');
     const t = getActive();
+    if (guessBtn && t) {
+      const fid = guessBtn.dataset.guess;
+      const guessResult = applyGuess ? applyGuess(t, fid) : null;
+      if (guessResult) {
+        playSfx('select');
+        toast(guessResult.correct ? 'Good guess — scan will be faster!' : 'Wrong guess — scan takes a bit longer.', guessResult.correct ? 'good' : 'info', guessResult.correct ? 'target' : 'alert', 2500);
+        saveState(); renderAll();
+      }
+      return;
+    }
     if (btn && t) {
       if (btn.dataset.action === 'repair') startRepair(t, btn.dataset.fault);
       else if (btn.dataset.action === 'diagnose') runDiagnostics(t);
@@ -699,6 +844,7 @@ function bindEvents() {
   el.btnSound.addEventListener('click', toggleSound);
   el.modalRoot.addEventListener('click', onModalClick);
   window.addEventListener('pointerdown', () => FX.unlock(), { once: true });
+  bindTutorialEvents();
   window.addEventListener('keydown', (e) => {
     if (ui.modal === 'create' && e.key === 'Enter') {
       const t = e.target;
@@ -739,6 +885,7 @@ function init() {
   }
   window.__fixwireSound = state.settings.sound !== false;
   bindEvents();
+  initTabs();
   renderAll();
   if (state.dayOver && state.lastSummary) {
     openModal(M.summaryMarkup(state.lastSummary), 'summary');

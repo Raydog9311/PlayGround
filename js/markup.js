@@ -12,7 +12,7 @@ import {
 import {
   state, rankInfo, invoiceBreakdown, deliveryNumbers, money, signedMoney, signedNum,
   fmtPatience, patPct, seatCount, ACTION_LABELS, PART_ICON, getActive, findTicket, clamp, pick,
-  staffWagesTotal, staffOutputTotal, customerState, customerGenderFor,
+  staffWagesTotal, staffOutputTotal, customerState, customerGenderFor, ticketProfitBreakdown,
 } from './core.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -279,6 +279,45 @@ export function deviceStageMarkup(t, scanning) {
   </div>`;
 }
 
+/* ------------------------------------------------------------------ */
+/* Diagnosis guess — shown before scanning                            */
+/* ------------------------------------------------------------------ */
+
+export function diagnosisGuessMarkup(t) {
+  const options = state ? [] : [];
+  const faults = t.faults.map((f) => FAULTS[f.id]);
+  const correctId = t.faults[0].id;
+  const correct = FAULTS[correctId];
+  // Build options: 1 correct + 2 wrong from same device
+  const deviceFaults = DEVICES[t.device].faults;
+  const wrongs = deviceFaults.filter((id) => id !== correctId);
+  const picked = [];
+  for (let i = 0; i < 2 && wrongs.length; i++) {
+    const idx = Math.floor(Math.random() * wrongs.length);
+    picked.push(wrongs[idx]);
+    wrongs.splice(idx, 1);
+  }
+  const allOpts = [correctId, ...picked];
+  for (let i = allOpts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [allOpts[i], allOpts[j]] = [allOpts[j], allOpts[i]];
+  }
+  const optsHtml = allOpts.map((fid) => {
+    const def = FAULTS[fid];
+    return `<button type="button" class="btn btn-soft btn-guess" data-guess="${fid}" style="min-height:48px">${icon(def.icon)} <span>${def.name}</span></button>`;
+  }).join('');
+  return `<div class="diag-guess">
+    <span class="diag-ico">${icon('target')}</span>
+    <div>
+      <b>What’s wrong with the ${esc(t.model)}?</b>
+      <p class="diag-symptom">${esc(faults[0].symptom)}</p>
+      <p class="diag-hint">Customer says: “${esc(t.quote)}”</p>
+    </div>
+    <div class="guess-options">${optsHtml}</div>
+    <p class="diag-note">Pick a fault, or skip to run a full scan.</p>
+  </div>`;
+}
+
 export function scanOverlayMarkup() {
   return `<div class="scan-beam" aria-hidden="true"></div>
     <div class="scan-grid" aria-hidden="true"></div>
@@ -315,25 +354,42 @@ export function dockMarkup(t, scanning) {
   const total = t.faults.length;
   const allFixed = fixed === total;
   const inv = invoiceBreakdown(t);
-  let kicker, title, btn, iconName = 'arrowRight', disabled = false;
+  const profit = ticketProfitBreakdown(t);
+  let kicker, title, btn, iconName = 'arrowRight', disabled = false, extra = '';
   if (scanning) {
     kicker = 'DIAGNOSTIC RUNNING';
     title = 'Reading the board, sensors and firmware…';
     btn = `${icon('scan')} Scanning…`; disabled = true;
   } else if (!t.revealed) {
     kicker = 'STEP 1 OF 3 · DIAGNOSE';
-    title = `${total} suspicious fault${total === 1 ? '' : 's'} logged. Let’s find out what’s wrong.`;
-    btn = `${icon('scan')} Run full diagnostics`;
+    const hasGuess = t.guess !== null;
+    if (hasGuess) {
+      title = `Guess logged — ${icon('scan')} Run full diagnostics to confirm.`;
+      btn = `${icon('scan')} Run full diagnostics`;
+    } else {
+      title = `${total} suspicious fault${total === 1 ? '' : 's'} logged. Guess the fault or run a full scan.`;
+      btn = `${icon('target')} Guess the fault`;
+    }
   } else if (!allFixed) {
     const next = t.faults.find((f) => !f.fixed);
     const def = FAULTS[next.id];
     kicker = `STEP 2 OF 3 · REPAIR · ${fixed}/${total} FIXED`;
     title = `Next up: ${def.name}. ${ACTION_LABELS[next.id]} at your own pace.`;
     btn = `${icon(def.icon)} ${ACTION_LABELS[next.id]}`; iconName = def.icon;
+    // Deposit reminder
+    if (t.deposit > 0) {
+      extra = `<div class="dock-deposit">${icon('coin')} Parts deposit ${money(t.deposit)} collected upfront — deducted from final payout.</div>`;
+    }
   } else {
     kicker = 'STEP 3 OF 3 · COLLECT';
+    const due = profit.inv.total + (t.scanBonus || 0) + 0; // tip/goal handled in deliveryNumbers
+    const deposit = t.deposit || 0;
+    const remaining = Math.max(0, profit.payout - deposit);
     title = allFixed && inv ? `All ${total} fault${total === 1 ? '' : 's'} fixed. Hand it over and get paid!` : '';
-    btn = `${icon('coin')} Hand back &amp; collect ${money(inv.total)}`;
+    btn = `${icon('coin')} Hand back &amp; collect ${money(remaining)}${deposit > 0 ? ` (deposit ${money(deposit)} already paid)` : ''}`;
+    if (remaining <= 0) {
+      btn = `${icon('coin')} Hand back &amp; collect ${money(0)} (deposit covers full payout)`;
+    }
   }
   return `<div class="dock-left">
       <div class="dock-tools" aria-hidden="true">
@@ -347,6 +403,7 @@ export function dockMarkup(t, scanning) {
         <span class="dock-kicker">${kicker}</span>
         <strong class="dock-title">${title}</strong>
       </div>
+      ${extra}
     </div>
     <button class="btn btn-primary btn-lg dock-btn" id="dockPrimary" type="button" data-action="primary" ${disabled ? 'disabled' : ''}>${btn}</button>`;
 }
@@ -419,6 +476,7 @@ export function ticketScrollMarkup(t) {
   const fixed = t.faults.filter((f) => f.fixed).length;
   const total = t.faults.length;
   const allFixed = fixed === total;
+  const profit = ticketProfitBreakdown(t);
   const pct = patPct(t);
   const stepState = allFixed ? 3 : revealed ? 2 : 1;
   const stepCls = (n) => (n < stepState ? 'is-done' : n === stepState ? 'is-active' : '');
@@ -458,24 +516,42 @@ export function ticketScrollMarkup(t) {
       <span class="eyebrow">FAULT LOG</span>
       <span class="sec-count">${revealed ? `${fixed}/${total} fixed` : `${total} to identify`}</span>
     </div>
+    ${!revealed && t.guess === null ? `<div class="diag-guess-cta">
+      ${diagnosisGuessMarkup(t)}
+      <button class="btn btn-ghost" type="button" data-action="diagnose" style="margin-top:8px;width:100%;">${icon('scan')} Skip — full scan</button>
+    </div>` : ''}
+    ${!revealed && t.guess !== null ? `<div class="diag-guess-active">
+      <span class="diag-ico">${icon('target')}</span>
+      <div><b>Guess logged: ${FAULTS[t.guess]?.name ?? 'unknown'}</b><small>${icon('scan')} Run full diagnostics to confirm.</small></div>
+      <button class="btn btn-mint" type="button" data-action="diagnose" style="width:100%;">Run full diagnostics</button>
+    </div>` : ''}
+    ${!revealed && t.guess === null ? '' : ''}
+    ${revealed ? `<div class="profit-breakdown">
+      <div class="pb-row"><span>${icon('coin')} Payout (customer pays)</span><strong>${money(profit.payout)}</strong></div>
+      <div class="pb-row"><span>${icon('module')} Parts cost</span><strong>${money(profit.partCost)}</strong></div>
+      <div class="pb-row"><span>${icon('wrench')} Labour</span><strong>${money(profit.labour)}</strong></div>
+      <div class="pb-row ${profit.expectedProfit < 0 ? 'is-warn' : ''}"><span>${icon('target')} Expected profit</span><strong class="${profit.expectedProfit < 0 ? 'is-neg' : ''}">${money(profit.expectedProfit)}</strong></div>
+      ${profit.expectedProfit < 0 ? `<p class="pb-warn">${icon('alert')} Warning: this repair loses money. Consider declining or sourcing cheaper parts.</p>` : ''}
+      ${t.deposit > 0 ? `<div class="pb-deposit">${icon('coin')} Parts deposit ${money(t.deposit)} collected upfront.</div>` : ''}
+    </div>` : ''}
     <div class="fault-list ${revealed ? '' : 'is-hidden'}">
       ${t.faults.map((f) => faultRow(t, f, revealed)).join('')}
     </div>
-    ${!revealed ? `<div class="diag-cta">
-      <span class="diag-ico">${icon('scan')}</span>
-      <div><b>Something’s not adding up.</b><small>Scan the item to uncover all ${total} faults before you pick up a tool.</small></div>
-      <button class="btn btn-mint" type="button" data-action="diagnose">Run diagnostics</button>
-    </div>` : ''}
     ${allFixed ? `<div class="ready-banner">${icon('check')}<div><b>Running like new!</b><small>Hand it back at the dock to collect your invoice plus tip.</small></div></div>` : ''}`;
 }
 
 export function ticketFootMarkup(t) {
   if (!t) return '';
   const inv = invoiceBreakdown(t);
+  const profit = ticketProfitBreakdown(t);
+  const deposit = t.deposit || 0;
+  const due = Math.max(0, profit.payout - deposit);
   return `<div class="tf-total">
       <div><span class="eyebrow">${t.revealed ? 'INVOICE TOTAL' : 'EST. INVOICE'}</span><small>${inv.bonus > 0 ? `Includes ${money(inv.bonus)} rank &amp; sign bonus` : 'Bench fee + labour + parts at cost'}</small></div>
-      <strong>${money(inv.total)}</strong>
+      <strong>${money(profit.payout)}</strong>
     </div>
+    ${deposit > 0 ? `<div class="tf-deposit"><span>${icon('coin')} Deposit paid</span><strong>-${money(deposit)}</strong></div>` : ''}
+    <div class="tf-due"><span>${icon('arrowRight')} Amount due on hand-back</span><strong>${money(due)}</strong></div>
     <div class="tf-bar"><span>Paid on hand-back</span><span>Tip extra</span></div>`;
 }
 

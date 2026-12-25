@@ -59,6 +59,7 @@ const P = {
   x: '<path d="m6 6 12 12M18 6 6 18"/>',
   volume: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/>',
   cursor: '<path d="M5 3.5 19 12l-6.2 1.5L10 20z"/>',
+  alert: '<path d="M12 3v4M12 17l2-2M12 17l-2-2"/><circle cx="12" cy="9" r="1.5" fill="currentColor" stroke="none"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>',
   fuse: '<rect x="4" y="9" width="16" height="6" rx="3"/><path d="M8 12h8M2.5 10.2v3.6M21.5 10.2v3.6"/>',
   cord: '<path d="M9.5 3v4.5M14.5 3v4.5"/><path d="M7 7.5h10v3.2a5 5 0 0 1-10 0z"/><path d="M12 15.7V21"/>',

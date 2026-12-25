@@ -172,3 +172,105 @@
   .story-chapter, .story-special { margin: 0 12px; }
   .mission { padding: 10px 12px; }
 }
+
+/* ================= Phone layout (640px and below) ================= */
+@media (max-width: 640px) {
+  /* Bottom tab bar */
+  #tabBar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: rgba(18, 13, 9, .94); border-top: 1px solid #4a3829; z-index: 200; backdrop-filter: blur(10px); }
+  .modal-open #tabBar { pointer-events: none; opacity: 0; }
+  #tabBar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; min-height: 64px; background: transparent; border: none; color: #8e7b68; font-size: 10px; font-weight: 700; cursor: pointer; transition: color .15s ease; }
+  #tabBar button.is-active { color: var(--orange-2); }
+  #tabBar button .ico { width: 24px; height: 24px; margin-bottom: 2px; }
+
+  /* Hide top action buttons on phone, keep essentials */
+  .top-actions { gap: 6px; }
+  .btn-shop .btn-txt, #btnStaff .btn-txt, #btnStory .btn-txt { display: none; }
+  .btn-shop, #btnStaff, #btnStory, #btnHelp, #btnSound { padding: 8px; min-height: 44px; }
+
+  /* Workspace - stack panels, only one visible at a time via JS */
+  .workspace { display: block; padding: 10px 10px 80px; gap: 0; }
+  .queue-panel, .bench-panel, .ticket-panel { height: auto; min-height: 0; width: 100%; order: initial; grid-column: initial; position: relative; }
+  .queue-panel.hidden, .bench-panel.hidden, .ticket-panel.hidden { display: none; }
+  .queue-panel { padding-bottom: 4px; }
+  .bench-panel { padding-bottom: 4px; }
+  .ticket-panel { padding-bottom: 4px; }
+
+  /* Bench on phone */
+  .device-wrap { padding: 40px 4% 100px; }
+  .bench-stage { padding: 20px 4% 100px; gap: 20px; }
+  .device-wrap-art { width: min(85%, 320px); }
+  .customer-panel { width: min(120px, 45vw); }
+  .bench-dock { left: 6px; right: 6px; bottom: 70px; padding: 8px 10px; gap: 6px; flex-wrap: nowrap; }
+  .dock-btn { width: 100%; min-height: 50px; font-size: 13px; padding: 10px 12px; }
+  .dock-tools { display: none; }
+  .dock-copy { min-width: 0; }
+  .dock-title { font-size: 12px; }
+  .dock-kicker { font-size: 7.5px; }
+
+  /* Ticket on phone */
+  .ticket-scroll { padding: 12px 12px 10px; overflow-y: auto; }
+  .ticket-foot { position: sticky; bottom: 0; background: #1e1611; border-top: 1px solid var(--line); z-index: 50; padding: 10px 12px 14px; }
+  .th-model { font-size: 22px; }
+  .t-step { width: 44px; }
+  .t-step i { width: 24px; height: 24px; font-size: 10px; }
+  .t-step span { font-size: 7px; }
+  .fault-row { padding: 8px; gap: 8px; flex-direction: column; align-items: flex-start; }
+  .fr-ic { width: 32px; height: 32px; }
+  .fr-ic .ico { width: 16px; height: 16px; }
+  .btn-fix { min-height: 48px; font-size: 12px; padding: 10px 12px; width: 100%; }
+  .profit-breakdown { padding: 10px 12px; }
+  .pb-row strong { font-size: 13px; }
+
+  /* Mini-games fit portrait and landscape */
+  #minigameModal { padding: 8px; }
+  .mg-window { height: min(95vh, 760px); width: min(100%, 560px); margin: 0 auto; }
+  .mg-body { padding: 12px; overflow-y: auto; }
+  .mg-head { padding: 10px 12px; }
+  .mg-head-left h2 { font-size: 20px; }
+  .mg-timer { font-size: 14px; padding: 4px 8px; min-width: 56px; }
+
+  /* No sideways scrolling */
+  body { overflow-x: hidden; }
+  #app { overflow-x: hidden; }
+  .workspace { overflow-x: hidden; }
+
+  /* Touch targets - minimum 48px */
+  button, [role="button"] { min-height: 44px; }
+  .btn { min-height: 44px; }
+  .btn-lg { min-height: 50px; }
+  .ticket-card { min-height: 72px; padding: 14px 12px; }
+
+  /* HUD adjustments */
+  .hud { padding: 8px 10px; gap: 8px; }
+  .hud-value { font-size: 18px; }
+  .clock-track { width: 100px; }
+  .hud-rep { width: 100%; padding-top: 6px; border-top: 1px solid var(--line); }
+  .hud-sep:has(+ .hud-rep) { display: none; }
+  .topbar { padding: 10px 12px; gap: 6px; }
+  .brand-text span { display: none; }
+  .brand-mark { width: 38px; height: 38px; }
+  .brand-text strong { font-size: 20px; }
+
+  /* Modal adjustments */
+  .modal-layer { padding: 8px; }
+  .modal { max-height: calc(100vh - 16px); }
+  .shop-tabs { padding: 6px 10px 0; gap: 4px; }
+  .shop-tab { padding: 8px 8px 9px; font-size: 11.5px; }
+  .shop-tab span { display: none; }
+  .shop-scroll, .help-scroll { padding: 10px 12px 14px; }
+  .part-card { align-items: flex-start; flex-wrap: wrap; }
+  .part-actions { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; padding-left: 0; margin-top: 8px; }
+  .retail-actions { flex-direction: column; align-items: flex-end; gap: 6px; }
+}
+
+/* Phone landscape - mini-games and controls fit */
+@media (max-width: 640px) and (orientation: landscape) {
+  #tabBar { height: 56px; }
+  .modal-open #tabBar { pointer-events: none; opacity: 0; }
+  #tabBar button { min-height: 56px; padding: 6px 4px; font-size: 9px; }
+  #tabBar button .ico { width: 22px; height: 22px; }
+  .mg-window { height: min(92vh, 620px); width: min(100%, 680px); }
+  .bench-dock { bottom: 62px; }
+  .ticket-foot { padding: 6px 12px 10px; }
+  .workspace { padding-bottom: 70px; }
+}

@@ -516,3 +516,54 @@
 .mini-steps strong { display: block; font-size: 12.5px; color: #f5e7d5; }
 .mini-steps span { display: block; font-size: 11px; line-height: 1.4; color: #a7907b; margin-top: 1px; }
 .te-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* ================= Phone bottom tabs ================= */
+#tabBar { display: none; flex: none; }
+.tutorial-overlay { position: fixed; inset: 0; z-index: 250; display: flex; align-items: center; justify-content: center; background: rgba(10, 7, 5, .85); }
+.tutorial-card { width: min(92%, 420px); padding: 20px 22px 18px; border-radius: 20px; background: linear-gradient(180deg, #2e231a, #241b16); border: 1px solid #5d4633; box-shadow: 0 24px 60px rgba(0,0,0,.6); text-align: center; }
+.tutorial-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.tutorial-step { font-family: var(--mono); font-weight: 700; font-size: 8.5px; letter-spacing: 1px; padding: 4px 9px; border-radius: 99px; background: var(--orange-soft); color: var(--orange-2); border: 1px solid rgba(255, 138, 60, .3); }
+.tutorial-card h3 { font-size: 19px; font-weight: 800; color: #fff3e2; margin-bottom: 8px; }
+.tutorial-card p { font-size: 13px; line-height: 1.5; color: #c9b49d; margin-bottom: 18px; }
+
+/* ================= Diagnosis guess UI ================= */
+.diag-guess-cta, .diag-guess-active {
+  display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; padding: 12px 14px;
+  border-radius: 14px; background: rgba(255, 138, 60, .08); border: 1px dashed rgba(255, 138, 60, .35);
+}
+.diag-guess-cta .diag-ico, .diag-guess-active .diag-ico {
+  width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px;
+  background: var(--orange-soft); color: var(--orange-2);
+}
+.diag-guess-cta .diag-ico .ico, .diag-guess-active .diag-ico .ico { width: 18px; height: 18px; }
+.diag-guess-cta > div, .diag-guess-active > div { display: flex; flex-direction: column; gap: 4px; }
+.diag-guess-cta b, .diag-guess-active b { font-size: 12.5px; color: #ffe9d2; }
+.diag-guess-cta small, .diag-guess-active small { font-size: 10.5px; color: #b19a84; line-height: 1.4; }
+.guess-options { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+.btn-guess { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; min-height: 48px; border-radius: 12px; background: #30241b; border: 1px solid #4a3829; color: #f0e2d2; font-size: 12.5px; text-align: left; transition: all .15s ease; }
+.btn-guess:hover { border-color: var(--orange); background: #3a2a1d; color: #fff; }
+.btn-guess .ico { width: 18px; height: 18px; }
+.diag-note { font-size: 9.5px; color: #99846f; margin-top: 6px; font-style: italic; }
+
+/* ================= Profit breakdown ================= */
+.profit-breakdown {
+  display: flex; flex-direction: column; gap: 6px; margin: 10px 0 12px; padding: 12px 14px;
+  border-radius: 14px; background: rgba(95, 227, 196, .08); border: 1px solid rgba(95, 227, 196, .3);
+}
+.pb-row { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; }
+.pb-row span { color: #b19a84; font-family: var(--mono); font-weight: 700; font-size: 9px; letter-spacing: .5px; }
+.pb-row strong { font-family: var(--display); font-weight: 800; color: #f3e5d3; font-size: 14px; }
+.pb-row.is-warn { color: #f0b3a8; }
+.pb-row strong.is-neg { color: var(--coral); }
+.pb-deposit { font-size: 10.5px; color: var(--gold); font-family: var(--mono); font-weight: 700; margin-top: 4px; }
+.pb-warn { font-size: 10px; color: var(--coral); margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+.pb-warn .ico { width: 14px; height: 14px; }
+
+/* ================= Ticket foot with deposit ================= */
+.tf-deposit { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-weight: 700; font-size: 9px; color: var(--gold); margin-top: 6px; }
+.tf-deposit strong { color: var(--gold); }
+.tf-due { display: flex; justify-content: space-between; gap: 8px; font-family: var(--display); font-weight: 800; font-size: 20px; color: var(--mint); margin-top: 6px; }
+.tf-due span { font-family: var(--mono); font-weight: 700; font-size: 9px; color: #b19a84; }
+
+/* ================= Dock deposit reminder ================= */
+.dock-deposit { font-size: 9.5px; color: var(--gold); font-family: var(--mono); font-weight: 700; margin-top: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(255, 209, 102, .1); border: 1px solid rgba(255, 209, 102, .25); }

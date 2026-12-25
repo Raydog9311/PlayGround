@@ -59,7 +59,7 @@ export let state = null;
 export function freshToday() {
   return {
     fixed: 0, invoice: 0, tips: 0, bonus: 0, spent: 0, lost: 0, perfect: 0, goalClaimed: false,
-    retailSpent: 0, retailEarned: 0,
+    retailSpent: 0, retailEarned: 0, depositCollected: 0,
     repStart: state ? state.reputation : START_REP,
     rankStart: state ? rankInfo(state.totalFixed).index : 0,
   };
@@ -76,7 +76,7 @@ export function newGameState() {
     queue: [], activeId: null, nextSeq: 1042, nextArrival: 15,
     today: {
       fixed: 0, invoice: 0, tips: 0, bonus: 0, spent: 0, lost: 0, perfect: 0, goalClaimed: false,
-      retailSpent: 0, retailEarned: 0,
+      retailSpent: 0, retailEarned: 0, depositCollected: 0,
       repStart: START_REP, rankStart: 0,
     },
     closing: false, dayOver: false, lastSummary: null,
@@ -85,6 +85,7 @@ export function newGameState() {
       greeted: false, created: false, ownerCelebrated: false,
       playerName: 'Rookie', shopName: 'Fixwire',
       background: 'tinkerer', avatarSeed: 'Fix', gender: 'any',
+      tutorial: { step: 0, completed: false },
     },
     story: {
       version: STORY_VERSION,
@@ -310,6 +311,7 @@ export function makeTicket(overrides = {}) {
     special: special ? special.id : null,
     faults: faultIds.map((id) => ({ id, fixed: false, quality: 0 })),
     revealed: false, patience: patienceMax, patienceMax,
+    deposit: 0, guess: null, guessCorrect: null, scanBonus: 0,
   };
 }
 
@@ -344,6 +346,67 @@ export function invoiceBreakdown(ticket) {
   return { bench, labor, parts, raw, bonus, mult, total: raw + bonus };
 }
 
+/* ------------------------------------------------------------------ */
+/* Profit breakdown & parts deposit                                   */
+/* ------------------------------------------------------------------ */
+
+export function ticketProfitBreakdown(ticket) {
+  const inv = invoiceBreakdown(ticket);
+  const partCost = inv.parts;
+  const labour = inv.labor;
+  const payout = inv.total;
+  const expectedProfit = payout - partCost;
+  return { payout, partCost, labour, expectedProfit, inv };
+}
+
+export function collectDeposit(ticket) {
+  const inv = invoiceBreakdown(ticket);
+  const deposit = inv.parts;
+  if (deposit <= 0) { ticket.deposit = 0; return 0; }
+  state.cash += deposit;
+  ticket.deposit = deposit;
+  state.today.depositCollected = (state.today.depositCollected || 0) + deposit;
+  state.totalEarned += deposit;
+  return deposit;
+}
+
+/* ------------------------------------------------------------------ */
+/* Diagnosis guess                                                    */
+/* ------------------------------------------------------------------ */
+
+export function makeGuessOptions(ticket) {
+  const correct = ticket.faults[0].id;
+  const deviceFaults = DEVICES[ticket.device].faults;
+  const others = deviceFaults.filter((id) => id !== correct);
+  const picked = [];
+  // Pick up to 2 distinct wrong options
+  for (let i = 0; i < 2 && others.length; i++) {
+    const idx = Math.floor(Math.random() * others.length);
+    picked.push(others[idx]);
+    others.splice(idx, 1);
+  }
+  const options = [correct, ...picked];
+  // Shuffle so correct isn't always first
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return options;
+}
+
+export function applyGuess(ticket, guessId) {
+  const correct = ticket.faults[0].id;
+  const isCorrect = guessId === correct;
+  ticket.guess = guessId;
+  ticket.guessCorrect = isCorrect;
+  if (isCorrect) {
+    ticket.scanBonus = 5; // small tip bonus
+    return { correct: true, scanDur: 1200, bonus: 5 };
+  }
+  // Wrong guess: lose a little time, but scan still completes
+  return { correct: false, scanDur: 3000, bonus: 0 };
+}
+
 export function deliveryNumbers(ticket) {
   const inv = invoiceBreakdown(ticket);
   const avgQ = ticket.faults.reduce((s, f) => s + (f.quality || 0), 0) / Math.max(1, ticket.faults.length);
@@ -357,7 +420,9 @@ export function deliveryNumbers(ticket) {
   if (avgQ >= 2.6) tipReason = 'flawless work';
   else if (ratio > 0.55) tipReason = 'quick turnaround';
   else if (comfort > 0) tipReason = 'comfy lounge';
-  return { inv, avgQ, ratio, tip, goalBonus, repDelta, tipReason, total: inv.total + tip + goalBonus };
+  const deposit = ticket.deposit || 0;
+  const due = Math.max(0, inv.total + tip + goalBonus - deposit);
+  return { inv, avgQ, ratio, tip, goalBonus, repDelta, tipReason, total: due, deposit, grossTotal: inv.total + tip + goalBonus };
 }
 
 export function applyFaultFix(ticket, faultId, result) {
@@ -396,7 +461,7 @@ export function applyDelivery(ticket) {
   state.today.fixed += 1;
   if (nums.avgQ >= 2.6) state.today.perfect += 1;
   state.totalFixed += 1;
-  state.totalEarned += nums.total;
+  state.totalEarned += nums.grossTotal;
   state.totalTips += nums.tip;
   state.reputation = clamp(state.reputation + nums.repDelta, 1, 5);
   const rankAfter = rankInfo(state.totalFixed).index;
@@ -636,7 +701,7 @@ export function endDayState() {
   const summary = {
     day: state.day, fixed: t.fixed, perfect: t.perfect, lost: t.lost, rolled,
     invoice: t.invoice, tips: t.tips, bonus: t.bonus, spent: t.spent, rent, wages, staffOutput,
-    retailSpent: t.retailSpent || 0, retailEarned: t.retailEarned || 0,
+    retailSpent: t.retailSpent || 0, retailEarned: t.retailEarned || 0, depositCollected: t.depositCollected || 0,
     storyCash, story: { newlyCompleted: storyResult.newlyCompleted },
     earned: earnedBeforeRent, net: earnedBeforeRent - t.spent - (t.retailSpent || 0) - rent - wages,
     cashBefore, cashAfter: state.cash,
