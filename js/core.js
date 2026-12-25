@@ -3,6 +3,7 @@ import {
   DEVICES, FAULTS, PARTS, UPGRADES, RANKS, CUSTOMERS, BACKGROUNDS, GENDERS,
   STAFF_ROLES, makeJobOffer,
   GOAL_TARGET, GOAL_BONUS, DIAG_FEE, DAY_LENGTH, START_CASH, START_REP, START_PARTS,
+  CONSOLES, GAMES, CONSOLE_ORDER, GAME_ORDER, START_CONSOLES, START_GAMES,
 } from './data.js';
 import { hashStr } from './art.js';
 import {
@@ -58,6 +59,7 @@ export let state = null;
 export function freshToday() {
   return {
     fixed: 0, invoice: 0, tips: 0, bonus: 0, spent: 0, lost: 0, perfect: 0, goalClaimed: false,
+    retailSpent: 0, retailEarned: 0,
     repStart: state ? state.reputation : START_REP,
     rankStart: state ? rankInfo(state.totalFixed).index : 0,
   };
@@ -68,10 +70,13 @@ export function newGameState() {
     v: SAVE_VERSION, day: 1, dayElapsed: 0, cash: START_CASH, reputation: START_REP,
     totalFixed: 0, totalEarned: 0, totalTips: 0,
     parts: { ...START_PARTS },
+    consoles: { ...START_CONSOLES },
+    games: { ...START_GAMES },
     upgrades: { tools: 0, comfort: 0, marketing: 0, counter: 0 },
     queue: [], activeId: null, nextSeq: 1042, nextArrival: 15,
     today: {
       fixed: 0, invoice: 0, tips: 0, bonus: 0, spent: 0, lost: 0, perfect: 0, goalClaimed: false,
+      retailSpent: 0, retailEarned: 0,
       repStart: START_REP, rankStart: 0,
     },
     closing: false, dayOver: false, lastSummary: null,
@@ -110,6 +115,8 @@ export function loadState() {
     const st = {
       ...base, ...s,
       parts: { ...base.parts, ...(s.parts || {}) },
+      consoles: { ...base.consoles, ...(s.consoles || {}) },
+      games: { ...base.games, ...(s.games || {}) },
       upgrades: { ...base.upgrades, ...(s.upgrades || {}) },
       today: { ...base.today, ...(s.today || {}) },
       settings: { ...base.settings, ...(s.settings || {}) },
@@ -437,6 +444,68 @@ export function buyPart(partId) {
   return true;
 }
 
+export function sellPart(partId) {
+  const info = PARTS[partId];
+  if (!info) return false;
+  const stock = state.parts[partId] || 0;
+  if (stock <= 0) return false;
+  const price = info.sellPrice || Math.round(info.price * 0.6);
+  state.parts[partId] = stock - 1;
+  state.cash += price;
+  state.today.retailEarned = (state.today.retailEarned || 0) + price;
+  return { part: partId, price, name: info.name };
+}
+
+/* ------------------------------------------------------------------ */
+/* Retail — consoles                                                  */
+/* ------------------------------------------------------------------ */
+
+export function buyConsole(consoleId) {
+  const info = CONSOLES[consoleId];
+  if (!info || state.cash < info.price) return false;
+  state.cash -= info.price;
+  state.consoles[consoleId] = (state.consoles[consoleId] || 0) + 1;
+  state.today.retailSpent = (state.today.retailSpent || 0) + info.price;
+  return { id: consoleId, name: info.name, price: info.price };
+}
+
+export function sellConsole(consoleId) {
+  const info = CONSOLES[consoleId];
+  if (!info) return false;
+  const stock = state.consoles[consoleId] || 0;
+  if (stock <= 0) return false;
+  const price = info.sellPrice;
+  state.consoles[consoleId] = stock - 1;
+  state.cash += price;
+  state.today.retailEarned = (state.today.retailEarned || 0) + price;
+  return { id: consoleId, name: info.name, price };
+}
+
+/* ------------------------------------------------------------------ */
+/* Retail — games                                                     */
+/* ------------------------------------------------------------------ */
+
+export function buyGame(gameId) {
+  const info = GAMES[gameId];
+  if (!info || state.cash < info.price) return false;
+  state.cash -= info.price;
+  state.games[gameId] = (state.games[gameId] || 0) + 1;
+  state.today.retailSpent = (state.today.retailSpent || 0) + info.price;
+  return { id: gameId, name: info.name, price: info.price };
+}
+
+export function sellGame(gameId) {
+  const info = GAMES[gameId];
+  if (!info) return false;
+  const stock = state.games[gameId] || 0;
+  if (stock <= 0) return false;
+  const price = info.sellPrice;
+  state.games[gameId] = stock - 1;
+  state.cash += price;
+  state.today.retailEarned = (state.today.retailEarned || 0) + price;
+  return { id: gameId, name: info.name, price };
+}
+
 export function buyUpgrade(key) {
   const up = UPGRADES[key];
   if (!up) return null;
@@ -563,12 +632,13 @@ export function endDayState() {
     if (r.kind === 'cash') { storyCash += r.amount; state.cash += r.amount; state.totalEarned += r.amount; }
     else if (r.kind === 'part') { state.parts[r.part] = (state.parts[r.part] || 0) + r.n; }
   }
-  const earnedBeforeRent = t.invoice + t.tips + t.bonus + staffOutput.revenue + storyCash;
+  const earnedBeforeRent = t.invoice + t.tips + t.bonus + staffOutput.revenue + storyCash + (t.retailEarned || 0);
   const summary = {
     day: state.day, fixed: t.fixed, perfect: t.perfect, lost: t.lost, rolled,
     invoice: t.invoice, tips: t.tips, bonus: t.bonus, spent: t.spent, rent, wages, staffOutput,
+    retailSpent: t.retailSpent || 0, retailEarned: t.retailEarned || 0,
     storyCash, story: { newlyCompleted: storyResult.newlyCompleted },
-    earned: earnedBeforeRent, net: earnedBeforeRent - t.spent - rent - wages,
+    earned: earnedBeforeRent, net: earnedBeforeRent - t.spent - (t.retailSpent || 0) - rent - wages,
     cashBefore, cashAfter: state.cash,
     repStart: t.repStart, repEnd: state.reputation,
     goalMet: t.fixed >= GOAL_TARGET,

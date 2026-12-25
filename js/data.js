@@ -3,62 +3,143 @@ import { hashStr } from './art.js';
 
 export const PARTS = {
   fuse: {
-    name: 'Fuse', price: 4, short: 'Fuse', tone: '#ffd166',
+    name: 'Fuse', price: 4, sellPrice: 2, short: 'Fuse', tone: '#ffd166',
     desc: 'Glass cartridge fuses for small appliances and tools.',
   },
   cord: {
-    name: 'Power cord', price: 12, short: 'Cord', tone: '#ff9a62',
+    name: 'Power cord', price: 12, sellPrice: 7, short: 'Cord', tone: '#ff9a62',
     desc: 'Heavy-duty three-core cords and strain reliefs.',
   },
   switch: {
-    name: 'Toggle switch', price: 10, short: 'Switch', tone: '#a9b4ff',
+    name: 'Toggle switch', price: 10, sellPrice: 6, short: 'Switch', tone: '#a9b4ff',
     desc: 'Rockers, toggles and push-buttons for tools and appliances.',
   },
   element: {
-    name: 'Heating element', price: 18, short: 'Element', tone: '#ff7b6e',
+    name: 'Heating element', price: 18, sellPrice: 11, short: 'Element', tone: '#ff7b6e',
     desc: 'Coiled elements for toasters, kettles, dryers and heaters.',
   },
   motor: {
-    name: 'Motor', price: 45, short: 'Motor', tone: '#ff5e5e',
+    name: 'Motor', price: 45, sellPrice: 27, short: 'Motor', tone: '#ff5e5e',
     desc: 'Replacement motors for fans, drills, washers and fridges.',
   },
   brushes: {
-    name: 'Motor brushes', price: 14, short: 'Brushes', tone: '#ffc55c',
+    name: 'Motor brushes', price: 14, sellPrice: 8, short: 'Brushes', tone: '#ffc55c',
     desc: 'Carbon brushes that keep tool and appliance motors turning.',
   },
   gear: {
-    name: 'Drive gear', price: 16, short: 'Gear', tone: '#b5a5ff',
+    name: 'Drive gear', price: 16, sellPrice: 10, short: 'Gear', tone: '#b5a5ff',
     desc: 'Plastic and steel gears for mixers, drills and transmissions.',
   },
   latch: {
-    name: 'Door latch', price: 16, short: 'Latch', tone: '#ffc55c',
+    name: 'Door latch', price: 16, sellPrice: 10, short: 'Latch', tone: '#ffc55c',
     desc: 'Sturdy latches and strikers for dryers, washers and microwaves.',
   },
   board: {
-    name: 'Control board', price: 38, short: 'Board', tone: '#8fd3ff',
+    name: 'Control board', price: 38, sellPrice: 23, short: 'Board', tone: '#8fd3ff',
     desc: 'PCBs and timers for microwaves, washers and smart appliances.',
   },
   valve: {
-    name: 'Water valve', price: 20, short: 'Valve', tone: '#5fe3c4',
+    name: 'Water valve', price: 20, sellPrice: 12, short: 'Valve', tone: '#5fe3c4',
     desc: 'Solenoid valves for washing machines and dishwashers.',
   },
   psu: {
-    name: 'Power supply', price: 42, short: 'PSU', tone: '#ff5e5e',
+    name: 'Power supply', price: 42, sellPrice: 25, short: 'PSU', tone: '#ff5e5e',
     desc: 'Desktop PSU units — dead capacitors and fried rails need a full swap.',
   },
   cooling: {
-    name: 'CPU cooling kit', price: 16, short: 'Cooling', tone: '#8fd3ff',
+    name: 'CPU cooling kit', price: 16, sellPrice: 10, short: 'Cooling', tone: '#8fd3ff',
     desc: 'Heatsinks, fans and thermal paste to stop processors overheating.',
   },
   disc: {
-    name: 'Disc drive', price: 30, short: 'Drive', tone: '#b5a5ff',
+    name: 'Disc drive', price: 30, sellPrice: 18, short: 'Drive', tone: '#b5a5ff',
     desc: 'Optical drive mechanisms and lasers for consoles and PC drives.',
   },
   stick: {
-    name: 'Analog stick', price: 14, short: 'Stick', tone: '#a9b4ff',
+    name: 'Analog stick', price: 14, sellPrice: 8, short: 'Stick', tone: '#a9b4ff',
     desc: 'Thumbstick modules and hall-effect sensors for game controllers.',
   },
 };
+
+/* ------------------------------------------------------------------ */
+/* Retail inventory — consoles & games you can buy and flip           */
+/* ------------------------------------------------------------------ */
+
+export const CONSOLES = {
+  retrowave: {
+    name: 'RetroWave Console', platform: 'Retro', price: 60, sellPrice: 95, tone: '#ffd166',
+    desc: 'Plug-and-play retro console with 50 built-in classics. Easy flip at the counter.',
+    icon: 'console',
+  },
+  pixelbox: {
+    name: 'PixelBox', platform: 'Modern', price: 140, sellPrice: 220, tone: '#5fe3c4',
+    desc: 'Current-gen living-room console. High demand, big margin if you can get stock.',
+    icon: 'console',
+  },
+  zapper: {
+    name: 'Zapper Handheld', platform: 'Portable', price: 35, sellPrice: 55, tone: '#ff8a3c',
+    desc: 'Battery-powered handheld for on-the-go gaming. Great impulse buy.',
+    icon: 'handheld',
+  },
+  streamdeck: {
+    name: 'StreamDeck Pro', platform: 'Modern', price: 200, sellPrice: 320, tone: '#8fd3ff',
+    desc: 'Streamer-grade console with capture card and chat controls.',
+    icon: 'console',
+  },
+  crate: {
+    name: 'Crate Arcade', platform: 'Arcade', price: 260, sellPrice: 420, tone: '#a9b4ff',
+    desc: 'Full-size arcade cabinet. Takes up counter space but pays well.',
+    icon: 'arcade',
+  },
+};
+
+export const GAMES = {
+  neon_runner: {
+    name: 'Neon Runner', platform: 'RetroWave', price: 8, sellPrice: 16, tone: '#ff8a3c',
+    desc: 'Cyberpunk endless runner. Cartridge in good condition.',
+    icon: 'cartridge',
+  },
+  dungeon_master: {
+    name: 'Dungeon Master', platform: 'RetroWave', price: 10, sellPrice: 20, tone: '#5fe3c4',
+    desc: 'Classic dungeon crawler. Manual included, slight label wear.',
+    icon: 'cartridge',
+  },
+  star_blaster: {
+    name: 'Star Blaster', platform: 'PixelBox', price: 18, sellPrice: 34, tone: '#8fd3ff',
+    desc: 'Sci-fi shooter on disc. Case has a crack but the disc reads fine.',
+    icon: 'disc',
+  },
+  pixel_farm: {
+    name: 'Pixel Farm', platform: 'Zapper', price: 6, sellPrice: 12, tone: '#ffd166',
+    desc: 'Cozy farming sim for the handheld. Very popular with younger walk-ins.',
+    icon: 'cartridge',
+  },
+  fight_city: {
+    name: 'Fight City', platform: 'PixelBox', price: 22, sellPrice: 42, tone: '#ff7b6e',
+    desc: 'Versus fighting game. Collectors are hunting for this one.',
+    icon: 'disc',
+  },
+  deep_dive: {
+    name: 'Deep Dive', platform: 'RetroWave', price: 12, sellPrice: 24, tone: '#b5a5ff',
+    desc: 'Underwater exploration adventure. Rare PAL region print.',
+    icon: 'cartridge',
+  },
+  turbo_drift: {
+    name: 'Turbo Drift', platform: 'Zapper', price: 9, sellPrice: 18, tone: '#ff9a62',
+    desc: 'Racing game with rumble support. Battery included.',
+    icon: 'cartridge',
+  },
+  void_void: {
+    name: 'Void Void', platform: 'PixelBox', price: 25, sellPrice: 48, tone: '#a9b4ff',
+    desc: 'Space exploration RPG. 80+ hours of content, sealed copy.',
+    icon: 'disc',
+  },
+};
+
+export const CONSOLE_ORDER = ['zapper', 'retrowave', 'pixelbox', 'streamdeck', 'crate'];
+export const GAME_ORDER = ['pixel_farm', 'neon_runner', 'turbo_drift', 'dungeon_master', 'deep_dive', 'star_blaster', 'fight_city', 'void_void'];
+
+export const START_CONSOLES = {};
+export const START_GAMES = {};
 
 export const FAULTS = {
   burnt_fuse: {

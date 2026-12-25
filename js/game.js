@@ -9,8 +9,9 @@ import { launchMinigame } from './minigames.js';
 import {
   SAVE_KEY, state, setState, newGameState, loadState, saveState, clearSave, seedDayStart,
   getActive, findTicket, seatCount, rankInfo, invoiceBreakdown, deliveryNumbers, money, fmtPatience,
-  patPct, clamp, pick, makeTicket, nextArrivalDelay, applyFaultFix, applyDelivery, buyPart, buyUpgrade,
-  removeExpired, endDayState, advanceDayState, createCharacter, generateJobOffers, hireStaff, dismissStaff,
+  patPct, clamp, pick, makeTicket, nextArrivalDelay, applyFaultFix, applyDelivery, buyPart, sellPart,
+  buyUpgrade, removeExpired, endDayState, advanceDayState, createCharacter, generateJobOffers, hireStaff, dismissStaff,
+  buyConsole, sellConsole, buyGame, sellGame,
   PART_ICON, ACTION_LABELS,
 } from './core.js';
 import * as M from './markup.js';
@@ -554,6 +555,61 @@ function onModalClick(e) {
       playSfx('pop');
       toast(`${PARTS[id].name} added to the shelf.`, 'good', PART_ICON[id], 2200);
       saveState(); renderHud(); renderQueue(); renderTicket(); updateLiveDom(); rerenderShop(true);
+    }
+    return;
+  }
+  const sp = e.target.closest('[data-sell-part]');
+  if (sp) {
+    const id = sp.dataset.sellPart;
+    const res = sellPart(id);
+    if (res) {
+      playSfx('pop');
+      toast(`Sold ${res.name} for ${money(res.price)}.`, 'good', PART_ICON[id], 2200);
+      saveState(); renderHud(); renderQueue(); renderTicket(); updateLiveDom(); rerenderShop(true);
+    }
+    return;
+  }
+  const bc = e.target.closest('[data-buy-console]');
+  if (bc) {
+    const id = bc.dataset.buyConsole;
+    const res = buyConsole(id);
+    if (res) {
+      playSfx('pop');
+      toast(`${res.name} added to stock.`, 'good', 'console', 2200);
+      saveState(); renderHud(); rerenderShop(true);
+    }
+    return;
+  }
+  const sc = e.target.closest('[data-sell-console]');
+  if (sc) {
+    const id = sc.dataset.sellConsole;
+    const res = sellConsole(id);
+    if (res) {
+      playSfx('pop');
+      toast(`Sold ${res.name} for ${money(res.price)}.`, 'good', 'console', 2200);
+      saveState(); renderHud(); rerenderShop(true);
+    }
+    return;
+  }
+  const bg = e.target.closest('[data-buy-game]');
+  if (bg) {
+    const id = bg.dataset.buyGame;
+    const res = buyGame(id);
+    if (res) {
+      playSfx('pop');
+      toast(`${res.name} added to stock.`, 'good', 'cartridge', 2200);
+      saveState(); renderHud(); rerenderShop(true);
+    }
+    return;
+  }
+  const sg = e.target.closest('[data-sell-game]');
+  if (sg) {
+    const id = sg.dataset.sellGame;
+    const res = sellGame(id);
+    if (res) {
+      playSfx('pop');
+      toast(`Sold ${res.name} for ${money(res.price)}.`, 'good', 'cartridge', 2200);
+      saveState(); renderHud(); rerenderShop(true);
     }
     return;
   }
