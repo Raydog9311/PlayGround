@@ -3,6 +3,7 @@ import {
   DEVICES, FAULTS, PARTS, PART_ORDER, UPGRADES, RANKS, DELIVERY_LINES,
   BACKGROUNDS, AVATAR_SEEDS, GENDERS, STAFF_ROLES, JOB_LISTING_FEE,
   GOAL_TARGET, GOAL_BONUS, DAY_LENGTH, GAME_LABELS,
+  CONSOLES, GAMES, CONSOLE_ORDER, GAME_ORDER,
 } from './data.js';
 import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg, hashStr, customerArt } from './art.js';
 import {
@@ -34,6 +35,7 @@ export function repStarsMarkup(rep) {
 export function stageDecorSvg() {
   const screwdrivers = [
     { x: 84, col: '#ff8a3c', len: 58 }, { x: 120, col: '#5fe3c4', len: 66 }, { x: 156, col: '#ffd166', len: 52 },
+    { x: 42, col: '#a9b4ff', len: 48 }, { x: 192, col: '#ff7b6e', len: 44 },
   ].map((s) => `<g transform="translate(${s.x} 104)"><rect x="-5" y="0" width="10" height="${s.len}" rx="3" fill="#0f0b08" opacity=".35"/><rect x="-7" y="-4" width="14" height="36" rx="6" fill="${s.col}"/><rect x="-2.5" y="30" width="5" height="${s.len - 24}" rx="2" fill="#b9b2a5"/><path d="M-3 ${s.len + 4}h6v8h-6z" fill="#8f897d"/></g>`).join('');
   const coils = [];
   for (let i = 0; i < 7; i++) coils.push(`<path d="M${660 + i * 9} 388c6-16 14-16 20 0s-2 22-10 22" fill="none" stroke="#c2b5a2" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>`);
@@ -47,19 +49,79 @@ export function stageDecorSvg() {
       <radialGradient id="sd-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcd82" stop-opacity=".95"/><stop offset=".45" stop-color="#ffae54" stop-opacity=".38"/><stop offset="1" stop-color="#ffae54" stop-opacity="0"/></radialGradient>
       <linearGradient id="sd-shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b85a26"/><stop offset=".5" stop-color="#f0954b"/><stop offset="1" stop-color="#a84e22"/></linearGradient>
       <linearGradient id="sd-mug" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dcccb2"/><stop offset=".6" stop-color="#f2e6d0"/><stop offset="1" stop-color="#b8a58a"/></linearGradient>
+      <linearGradient id="sd-concrete" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2420"/><stop offset="1" stop-color="#181410"/></linearGradient>
+      <linearGradient id="sd-toolbox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d2e23"/><stop offset="1" stop-color="#251a12"/></linearGradient>
+      <radialGradient id="sd-oil" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3a2e20" stop-opacity=".6"/><stop offset="1" stop-color="#150e08" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sd-window" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e2d3b"/><stop offset="1" stop-color="#3a5a6b"/></linearGradient>
     </defs>
-    <rect width="800" height="660" fill="#231911"/>
+
+    <!-- Concrete floor -->
+    <rect width="800" height="342" fill="url(#sd-concrete)"/>
+    <rect width="800" height="4" fill="#7d5838" opacity=".6"/>
+    <!-- Oil stains -->
+    <ellipse cx="200" cy="470" rx="40" ry="14" fill="url(#sd-oil)"/>
+    <ellipse cx="560" cy="520" rx="30" ry="10" fill="url(#sd-oil)"/>
+    <ellipse cx="640" cy="590" rx="24" ry="8" fill="url(#sd-oil)"/>
+    <path d="M0 380H800M0 462H800M0 568H800" stroke="#1e140e" stroke-width="2" opacity=".33"/>
+
+    <!-- Back wall -->
     <rect width="800" height="318" fill="url(#sd-wall)"/>
     <rect width="800" height="306" fill="url(#sd-peg)"/>
     <rect x="0" y="298" width="800" height="20" fill="#1a120c"/>
     <rect x="0" y="298" width="800" height="3" fill="#6d4c30" opacity=".55"/>
     <rect x="16" y="20" width="12" height="280" fill="#1c130d" opacity=".7"/><rect x="772" y="20" width="12" height="280" fill="#1c130d" opacity=".7"/>
 
+    <!-- Window with light -->
+    <g transform="translate(540 20)">
+      <rect width="120" height="120" rx="6" fill="url(#sd-window)"/>
+      <rect x="1" y="1" width="118" height="118" fill="none" stroke="#5a6b7c" stroke-width="2"/>
+      <rect x="60" y="1" width="2" height="118" fill="#2a3a48"/>
+      <rect x="1" y="60" width="118" height="2" fill="#2a3a48"/>
+      <rect x="10" y="90" width="100" height="20" fill="#ffd666" opacity=".25"/>
+      <path d="M10 90Q60 70 110 90" fill="none" stroke="#ffd666" stroke-width="2" opacity=".4"/>
+    </g>
+
+    <!-- Rolling tool chest (right side) -->
+    <g transform="translate(600 330)">
+      <rect width="190" height="110" rx="10" fill="url(#sd-toolbox)"/>
+      <rect x="2" y="2" width="186" height="106" rx="9" fill="none" stroke="#5d4a38" stroke-width="1.5"/>
+      <rect x="8" y="8" width="52" height="24" rx="4" fill="#2a1d14"/><rect x="10" y="10" width="48" height="20" rx="3" fill="#35261c" opacity=".6"/>
+      <rect x="8" y="40" width="52" height="24" rx="4" fill="#2a1d14"/><rect x="10" y="42" width="48" height="20" rx="3" fill="#35261c" opacity=".6"/>
+      <rect x="68" y="8" width="114" height="56" rx="4" fill="#2a1d14"/><rect x="70" y="10" width="110" height="52" rx="3" fill="#35261c" opacity=".6"/>
+      <rect x="128" y="44" width="54" height="20" rx="3" fill="#3d2e23"/><circle cx="145" cy="54" r="2" fill="#ffd166"/>
+      <!-- top handle -->
+      <path d="M90 0Q95 -12 100 0M100 0Q105 -12 110 0" stroke="#8b7a68" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Parts bins shelf (left side) -->
+    <g transform="translate(20 330)">
+      <rect width="150" height="110" rx="8" fill="#1c1410"/>
+      <rect x="2" y="2" width="146" height="106" fill="none" stroke="#4a3828" stroke-width="1.5"/>
+      <rect x="8" y="8" width="44" height="26" rx="4" fill="#3d2e23"/><rect x="10" y="10" width="40" height="22" rx="3" fill="#4a3828" opacity=".5"/>
+      <rect x="58" y="8" width="44" height="26" rx="4" fill="#3d2e23"/><rect x="60" y="10" width="40" height="22" rx="3" fill="#4a3828" opacity=".5"/>
+      <rect x="8" y="42" width="44" height="26" rx="4" fill="#3d2e23"/><rect x="10" y="44" width="40" height="22" rx="3" fill="#4a3828" opacity=".5"/>
+      <rect x="58" y="42" width="44" height="26" rx="4" fill="#3d2e23"/><rect x="60" y="44" width="40" height="22" rx="3" fill="#4a3828" opacity=".5"/>
+      <rect x="8" y="76" width="134" height="26" rx="4" fill="#3d2e23"/><rect x="10" y="78" width="130" height="22" rx="3" fill="#4a3828" opacity=".5"/>
+      <text x="20" y="30" font-family="Space Mono" font-size="8" fill="#bfa68d">FUSES</text>
+      <text x="70" y="30" font-family="Space Mono" font-size="8" fill="#bfa68d">CORDS</text>
+      <text x="20" y="64" font-family="Space Mono" font-size="8" fill="#bfa68d">SWITCHES</text>
+      <text x="70" y="64" font-family="Space Mono" font-size="8" fill="#bfa68d">BRUSHES</text>
+      <text x="20" y="98" font-family="Space Mono" font-size="8" fill="#bfa68d">MISC PARTS</text>
+    </g>
+
     <!-- pegboard tools -->
     <rect x="58" y="132" width="148" height="10" rx="5" fill="#5e4630"/>
     <rect x="58" y="124" width="10" height="22" rx="3" fill="#3c2b1d"/><rect x="196" y="124" width="10" height="22" rx="3" fill="#3c2b1d"/>
     ${screwdrivers}
-    <g transform="translate(196 62) rotate(12)" opacity=".85"><rect x="0" y="0" width="12" height="40" rx="5" fill="#e0665c"/><path d="M4 40v54h4V40z" fill="#a7a195"/><path d="M5 94h2v10H5z" fill="#7a756c"/></g>
+    <!-- multimeter -->
+    <g transform="translate(330 110) rotate(-8)" opacity=".9">
+      <rect width="52" height="34" rx="6" fill="#241d16"/><rect x="2" y="2" width="48" height="30" rx="4" fill="#2e261e" opacity=".7"/>
+      <rect x="14" y="8" width="24" height="14" rx="2" fill="#121214"/><rect x="20" y="10" width="12" height="4" fill="#0f1012"/>
+      <circle cx="26" cy="26" r="2.5" fill="#ffd166"/><circle cx="26" cy="26" r="1" fill="#2a1d14"/>
+      <path d="M8 24h8M36 24h8" stroke="#8b7a68" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <!-- soldering iron stand -->
+    <g transform="translate(390 100) rotate(12)" opacity=".85"><rect x="0" y="0" width="12" height="40" rx="5" fill="#e0665c"/><path d="M4 40v54h4V40z" fill="#a7a195"/><path d="M5 94h2v10H5z" fill="#7a756c"/></g>
     <g transform="translate(214 92) rotate(24)" opacity=".8"><path d="M2 0c9 0 12 8 12 12v34c0 4-6 8-6 14s8 12 8 22" fill="none" stroke="#b9b2a5" stroke-width="4" stroke-linecap="round"/></g>
 
     <!-- sticky note -->
@@ -87,7 +149,7 @@ export function stageDecorSvg() {
     <circle cx="400" cy="106" r="18" fill="#ffe8bd"/>
     <circle cx="400" cy="106" r="30" fill="#ffcf82" opacity=".55"/>
 
-    <!-- desk -->
+    <!-- workbench -->
     <rect x="0" y="318" width="800" height="342" fill="url(#sd-desk)"/>
     <rect x="0" y="318" width="800" height="4" fill="#7d5838" opacity=".6"/>
     <path d="M0 380H800M0 462H800M0 568H800" stroke="#1e140e" stroke-width="2" opacity=".33"/>
@@ -422,6 +484,8 @@ export function ticketFootMarkup(t) {
 /* ------------------------------------------------------------------ */
 export function shopMarkup(tab) {
   const stockTotal = PART_ORDER.reduce((s, id) => s + (state.parts[id] || 0), 0);
+  const consoleTotal = CONSOLE_ORDER.reduce((s, id) => s + (state.consoles[id] || 0), 0);
+  const gameTotal = GAME_ORDER.reduce((s, id) => s + (state.games[id] || 0), 0);
   const upTotal = Object.values(state.upgrades).reduce((s, v) => s + (v || 0), 0);
   let inner;
   if (tab === 'parts') {
@@ -433,10 +497,48 @@ export function shopMarkup(tab) {
           <div class="part-top"><h3>${info.name}</h3><span class="stock-pill ${stock === 0 ? 'is-out' : ''}">${stock} in stock</span></div>
           <p>${info.desc}</p>
         </div>
-        <div class="part-buy"><strong>${money(info.price)}</strong><button class="btn btn-buy" type="button" data-buy-part="${id}" ${can ? '' : 'disabled'}>${icon('plus')} Buy 1</button></div>
+        <div class="part-actions">
+          <strong>${money(info.price)}</strong>
+          <button class="btn btn-buy" type="button" data-buy-part="${id}" ${can ? '' : 'disabled'}>${icon('plus')} Buy</button>
+          ${stock > 0 ? `<button class="btn btn-sell" type="button" data-sell-part="${id}">${icon('minus')} Sell ${money(info.sellPrice || Math.round(info.price * 0.6))}</button>` : ''}
+        </div>
       </article>`;
     }).join('')}</div>
-    <div class="shop-note">${icon('info')} <span>Parts are charged at cost. Your profit comes from labour, rank bonuses and tips. Going over to the shelf doesn’t stop the clock.</span></div>`;
+    <div class="shop-note">${icon('info')} <span>Parts are charged at cost. Sell spare parts back for a small return. Your profit comes from labour, rank bonuses and tips. Going over to the shelf doesn’t stop the clock.</span></div>`;
+  } else if (tab === 'consoles') {
+    inner = `<div class="retail-grid">${CONSOLE_ORDER.map((id) => {
+      const info = CONSOLES[id], stock = state.consoles[id] || 0, canBuy = state.cash >= info.price;
+      return `<article class="retail-card retail-console">
+        <span class="retail-ic" style="--tone:${info.tone}">${icon(info.icon)}</span>
+        <div class="retail-main">
+          <div class="retail-top"><h3>${info.name}</h3><span class="retail-platform">${info.platform}</span></div>
+          <p>${info.desc}</p>
+          <div class="retail-meta"><span class="stock-pill ${stock === 0 ? 'is-out' : ''}">${stock} in stock</span><small>Buy ${money(info.price)} · Sell ${money(info.sellPrice)}</small></div>
+        </div>
+        <div class="retail-actions">
+          <button class="btn btn-buy" type="button" data-buy-console="${id}" ${canBuy ? '' : 'disabled'}>${icon('plus')} Buy</button>
+          ${stock > 0 ? `<button class="btn btn-sell" type="button" data-sell-console="${id}">${icon('minus')} Sell ${money(info.sellPrice)}</button>` : ''}
+        </div>
+      </article>`;
+    }).join('')}</div>
+    <div class="shop-note">${icon('shop')} <span>Buy consoles wholesale and flip them at the counter. Consoles move slower than parts but carry much bigger margins.</span></div>`;
+  } else if (tab === 'games') {
+    inner = `<div class="retail-grid">${GAME_ORDER.map((id) => {
+      const info = GAMES[id], stock = state.games[id] || 0, canBuy = state.cash >= info.price;
+      return `<article class="retail-card retail-game">
+        <span class="retail-ic" style="--tone:${info.tone}">${icon(info.icon)}</span>
+        <div class="retail-main">
+          <div class="retail-top"><h3>${info.name}</h3><span class="retail-platform">${info.platform}</span></div>
+          <p>${info.desc}</p>
+          <div class="retail-meta"><span class="stock-pill ${stock === 0 ? 'is-out' : ''}">${stock} in stock</span><small>Buy ${money(info.price)} · Sell ${money(info.sellPrice)}</small></div>
+        </div>
+        <div class="retail-actions">
+          <button class="btn btn-buy" type="button" data-buy-game="${id}" ${canBuy ? '' : 'disabled'}>${icon('plus')} Buy</button>
+          ${stock > 0 ? `<button class="btn btn-sell" type="button" data-sell-game="${id}">${icon('minus')} Sell ${money(info.sellPrice)}</button>` : ''}
+        </div>
+      </article>`;
+    }).join('')}</div>
+    <div class="shop-note">${icon('chip')} <span>Buy games cheap, sell them high. Walk-ins love grabbing a cartridge or disc while they wait for their repair.</span></div>`;
   } else {
     inner = `<div class="upgrade-grid">${Object.entries(UPGRADES).map(([key, up]) => {
       const lvl = state.upgrades[key] || 0, maxed = lvl >= up.maxLevel;
@@ -459,7 +561,7 @@ export function shopMarkup(tab) {
         </button>
       </article>`;
     }).join('')}</div>
-    <div class="shop-note">${icon('info')} <span>Upgrades are permanent. Parts and upgrades are paid from cash on hand — the shop pauses while this window is open.</span></div>`;
+    <div class="shop-note">${icon('info')} <span>Upgrades are permanent. Parts, consoles, games and upgrades are paid from cash on hand — the shop pauses while this window is open.</span></div>`;
   }
   return `<div class="modal-layer is-open" id="shopModal">
     <div class="modal-backdrop" data-close="shop"></div>
@@ -467,7 +569,7 @@ export function shopMarkup(tab) {
       <header class="modal-head">
         <div class="mh-title">
           <span class="mh-ico">${icon('shop')}</span>
-          <div><span class="eyebrow">FIXWIRE PARTS CO.</span><h2 id="shopTitle">Electric parts &amp; shop upgrades</h2></div>
+          <div><span class="eyebrow">FIXWIRE PARTS CO.</span><h2 id="shopTitle">Parts &amp; retail</h2></div>
         </div>
         <div class="mh-right">
           <span class="modal-cash">${icon('coin')} <b>${money(state.cash)}</b></span>
@@ -476,6 +578,8 @@ export function shopMarkup(tab) {
       </header>
       <div class="shop-tabs" role="tablist">
         <button class="shop-tab ${tab === 'parts' ? 'is-active' : ''}" type="button" role="tab" aria-selected="${tab === 'parts'}" data-shop-tab="parts">${icon('module')} Parts shelf <span>${stockTotal} in stock</span></button>
+        <button class="shop-tab ${tab === 'consoles' ? 'is-active' : ''}" type="button" role="tab" aria-selected="${tab === 'consoles'}" data-shop-tab="consoles">${icon('console')} Consoles <span>${consoleTotal} in stock</span></button>
+        <button class="shop-tab ${tab === 'games' ? 'is-active' : ''}" type="button" role="tab" aria-selected="${tab === 'games'}" data-shop-tab="games">${icon('cartridge')} Games <span>${gameTotal} in stock</span></button>
         <button class="shop-tab ${tab === 'upgrades' ? 'is-active' : ''}" type="button" role="tab" aria-selected="${tab === 'upgrades'}" data-shop-tab="upgrades">${icon('sparkle')} Shop upgrades <span>${upTotal}/8 installed</span></button>
       </div>
       <div class="shop-scroll" id="shopScroll">${inner}</div>
@@ -612,7 +716,9 @@ export function summaryMarkup(s) {
     ['Invoices', money(s.invoice), 'ticket'], ['Tips', money(s.tips), 'heart'],
     ['Daily goal bonus', money(s.bonus), 'target'],
     [`Staff output${staffOut.jobs ? ` (${staffOut.jobs})` : ''}`, money(staffOut.revenue), 'user'],
+    ['Retail sales', money(s.retailEarned || 0), 'shop'],
     ['Emergency parts', money(s.spent), 'module'],
+    ['Retail purchases', money(s.retailSpent || 0), 'cart'],
     ['Staff wages', wages > 0 ? `−${money(wages)}` : money(0), 'coin'],
     ['Walked out', String(s.lost), 'walk'], ['Rolled to tomorrow', String(s.rolled), 'clock'],
     ['Rent', money(s.rent), 'shop'],

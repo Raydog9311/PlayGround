@@ -71,6 +71,10 @@ const P = {
   psu: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="m12.5 8.5-2.5 4h2.3l-.8 3 3.5-4h-2.5z"/><path d="M6.5 10v4M9 10v4"/>',
   gpu: '<rect x="3" y="8.5" width="18" height="8.5" rx="2"/><circle cx="9" cy="12.8" r="2.3"/><path d="M13.8 11.3h4.2M13.8 14.3h4.2M6 17v2.5M18 17v2.5M3 12H1.5"/>',
   disc: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.2M19 16.5A8.5 8.5 0 0 1 12 20.5"/>',
+  console: '<rect x="4" y="6" width="16" height="12" rx="2"/><rect x="6" y="8" width="4" height="8" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/><path d="M8 14h8"/><circle cx="9" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.5" fill="currentColor" stroke="none"/>',
+  handheld: '<rect x="5" y="6" width="14" height="16" rx="2"/><rect x="7" y="10" width="2" height="2" rx="1" fill="currentColor" stroke="none"/><rect x="11" y="10" width="2" height="2" rx="1" fill="currentColor" stroke="none"/><rect x="9" y="14" width="6" height="2" rx="1"/><path d="M7 20h10"/><circle cx="8" cy="22" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="22" r="1" fill="currentColor" stroke="none"/>',
+  arcade: '<rect x="3" y="6" width="18" height="16" rx="3"/><rect x="6" y="9" width="12" height="8" rx="1"/><path d="M8 19h2M10 21h2M14 21h2M16 19h2"/><path d="M7 17h10v1H7z"/><circle cx="10" cy="18" r="1" fill="currentColor" stroke="none"/><circle cx="14" cy="18" r="1" fill="currentColor" stroke="none"/>',
+  cartridge: '<rect x="4" y="8" width="16" height="10" rx="1.5"/><rect x="8" y="5" width="8" height="3" rx="1"/><path d="M6 11h12"/><path d="M4 14h16"/><rect x="9" y="13" width="2" height="2" rx="1" fill="currentColor" stroke="none"/><rect x="13" y="13" width="2" height="2" rx="1" fill="currentColor" stroke="none"/>',
 };
 
 export function icon(name, cls = '') {
