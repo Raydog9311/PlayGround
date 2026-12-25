@@ -25,6 +25,17 @@ export const fmtPatience = (sec) => {
 };
 export const patPct = (t) => clamp((t.patience / t.patienceMax) * 100, 0, 100);
 
+// Customer visual state based on patience and repair progress.
+export function customerState(t) {
+  if (!t) return 'waiting';
+  const fixed = t.faults.every((f) => f.fixed);
+  const pct = patPct(t);
+  if (fixed) return 'happy';
+  if (pct < 20) return 'impatient';
+  if (pct < 40) return 'worried';
+  return 'waiting';
+}
+
 export const ACTION_LABELS = {
   burnt_fuse: 'Replace fuse', frayed_cord: 'Replace power cord', bad_switch: 'Replace switch',
   burnt_heating_element: 'Replace heating element', burnt_motor: 'Rewind motor', worn_brushes: 'Replace motor brushes',

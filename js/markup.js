@@ -4,14 +4,14 @@ import {
   BACKGROUNDS, AVATAR_SEEDS, GENDERS, STAFF_ROLES, JOB_LISTING_FEE,
   GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
 } from './data.js';
-import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg, hashStr } from './art.js';
+import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg, hashStr, customerArt } from './art.js';
 import {
   MISSIONS, checkUnlocks, customerStoryFor,
 } from './story.js';
 import {
   state, rankInfo, invoiceBreakdown, deliveryNumbers, money, signedMoney, signedNum,
   fmtPatience, patPct, seatCount, ACTION_LABELS, PART_ICON, getActive, findTicket, clamp, pick,
-  staffWagesTotal, staffOutputTotal,
+  staffWagesTotal, staffOutputTotal, customerState,
 } from './core.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -200,9 +200,18 @@ export function queueFootMarkup() {
 export function deviceStageMarkup(t, scanning) {
   const active = t.faults.filter((f) => !f.fixed).map((f) => f.id);
   const allFixed = active.length === 0;
-  return `<div class="device-art ${allFixed ? 'is-complete' : ''} ${scanning ? 'is-scanning' : ''}" data-device="${t.device}">
-    <div class="device-halo" aria-hidden="true"></div>
-    ${deviceArt(t.device, active)}
+  const cState = customerState(t);
+  const gender = state.meta?.gender || 'any';
+  return `<div class="bench-stage" data-device="${t.device}">
+    <div class="device-wrap-art ${allFixed ? 'is-complete' : ''} ${scanning ? 'is-scanning' : ''}">
+      <div class="device-halo" aria-hidden="true"></div>
+      ${deviceArt(t.device, active)}
+    </div>
+    <div class="customer-panel ${cState}">
+      ${customerArt(t.customer.seed, gender, cState, t.model)}
+      <div class="customer-name">${esc(t.customer.name)}</div>
+      <div class="customer-state ${cState}">${cState === 'happy' ? 'Picked up!' : cState === 'impatient' ? 'Impatient' : cState === 'worried' ? 'Worried' : 'Waiting'}</div>
+    </div>
   </div>`;
 }
 
