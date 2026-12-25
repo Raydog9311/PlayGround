@@ -352,16 +352,19 @@ export const STAFF_ROLES = {
   apprentice: {
     name: 'Apprentice', short: 'Apprentice', tag: 'Learning the ropes',
     wage: 12, seats: 1, skill: 1, cost: 0,
+    output: { jobs: 1, revenue: 28 },
     desc: 'Works slow and makes the occasional mistake, but cheap and eager.',
   },
   technician: {
     name: 'Technician', short: 'Technician', tag: 'Dependable help',
     wage: 28, seats: 2, skill: 2, cost: 200,
+    output: { jobs: 2, revenue: 64 },
     desc: 'Solid all-rounder. Handles most appliances and small electronics.',
   },
   master: {
     name: 'Master Tech', short: 'Master Tech', tag: 'Top-tier help',
     wage: 52, seats: 3, skill: 3, cost: 500,
+    output: { jobs: 3, revenue: 112 },
     desc: 'Fast, precise, and can take on PCs, consoles and major appliances.',
   },
 };
@@ -379,10 +382,9 @@ export function makeJobOffer(rngSeed) {
   const roleId = pick(roleIds);
   const role = STAFF_ROLES[roleId];
   const name = pick(STAFF_NAMES);
-  const asking = Math.max(role.wage - 2, 4) + Math.floor(r() * 6);
   return {
     id: 'offer-' + Math.floor(r() * 1e9),
-    name, roleId, role, asking,
+    name, roleId, role,
     desc: role.desc,
     available: true,
   };

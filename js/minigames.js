@@ -252,7 +252,7 @@ function gameReplace(root, opts, api) {
 /* ================================================================== */
 function gameClean(root, opts, api) {
   const tools = opts.toolsLevel || 0;
-  const isFan = (opts.faultId || opts.def.id) === 'dusty_fan';
+  const isFan = (opts.faultId || opts.def.id) === 'overheating_cpu';
   const W = 720, H = 420;
   const count = tools >= 2 ? 6 : tools >= 1 ? 7 : 8;
   const brushR = 58;
@@ -324,7 +324,8 @@ function gameClean(root, opts, api) {
     gctx.clearRect(0, 0, W, H);
     for (const b of blobs) {
       if (b.health <= 0) continue;
-      const alpha = Math.min(1, b.health * 1.25);
+      // Keep leftover smears clearly visible until they're fully scrubbed off.
+      const alpha = Math.min(1, 0.32 + b.health * 0.68);
       gctx.save();
       gctx.globalAlpha = alpha;
       gctx.fillStyle = grimeColors[Math.floor(b.hue * grimeColors.length)];
@@ -570,7 +571,7 @@ function gameSolder(root, opts, api) {
     </div>`;
 
   const stage = qs('#mgSolder', root), gauge = qs('#mgGauge', root), zoneEl = qs('#mgZone', root), needleEl = qs('#mgNeedle', root);
-  const tempEl = qs('#mgTemp', root), iron = qs('#mgIron', root), hint = qs('#mgSolderHint', root);
+  const tempEl = qs('#mgTemp', root), iron = qs('#mgIron', root), hint = qs('#mgSolderHint', root), heatBtn = qs('#mgHeat', root);
   const joints = [...root.querySelectorAll('.mg-joint')];
   let jointIndex = 0, misses = 0, holding = false, needle = 0, finished = false, phase = 'ready';
   let zone = { a: 0.5, b: 0.5 + zoneW }, raf = 0, lastT = performance.now(), flashTimer = null, nextTimer = null;
@@ -662,6 +663,8 @@ function gameSolder(root, opts, api) {
   }
 
   stage.addEventListener('pointerdown', pressStart);
+  heatBtn.addEventListener('pointerdown', pressStart);
+  heatBtn.addEventListener('contextmenu', (e) => e.preventDefault());
   const keyDown = (e) => pressStart(e);
   const keyUp = (e) => { if (e.key === ' ' || e.key === 'Enter') pressEnd(); };
   window.addEventListener('pointerup', pressEnd);
@@ -804,6 +807,7 @@ export function launchMinigame(opts) {
   subEl.textContent = `${opts.model} · ${opts.deviceLabel}`;
   timerEl.textContent = '0:00';
   starsEl.dataset.n = '';
+  setHeaderStars(3);
   document.body.classList.add('mg-open');
   modal.classList.add('is-open');
   modal.setAttribute('aria-hidden', 'false');
@@ -848,8 +852,7 @@ export function launchMinigame(opts) {
     game = GAMES[def.game](body, { ...opts, def }, api);
   } catch (err) {
     console.error('Mini-game failed to start', err);
-    opts.onFixed?.({ quality: 2, elapsed: 0, mistakes: 0 });
-    close();
+    api.finish({ quality: 2, elapsed: 0, mistakes: 0, stats: [] });
     return;
   }
 
@@ -869,7 +872,7 @@ export function launchMinigame(opts) {
         </div>
         <p class="mg-result-note">${res.info.allFixed
           ? `Every fault is sorted. Hand the ${opts.deviceLabel.toLowerCase()} back at the counter to get paid.`
-          : `${res.info.remaining} fault${res.info.remaining === 1 ? '' : 's'} left on this ticket. Keep going!`}</p>
+          : res.info.remaining ? `${res.info.remaining} fault${res.info.remaining === 1 ? '' : 's'} left on this ticket. Keep going!` : 'Fault fixed. Back to the bench!'}</p>
         <button class="btn btn-primary btn-lg mg-done-btn" id="mgDoneBtn" type="button">Back to the bench ${icon('arrowRight')}</button>
         <small class="mg-result-enter">or press Enter</small>
       </div>`;

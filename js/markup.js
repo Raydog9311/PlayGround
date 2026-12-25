@@ -1,14 +1,17 @@
 // FIXWIRE — pure HTML/SVG markup builders
 import {
   DEVICES, FAULTS, PARTS, PART_ORDER, UPGRADES, RANKS, DELIVERY_LINES,
-  BACKGROUNDS, AVATAR_SEEDS, GENDERS, STAFF_ROLES, STAFF_NAMES, JOB_LISTING_FEE,
+  BACKGROUNDS, AVATAR_SEEDS, GENDERS, STAFF_ROLES, JOB_LISTING_FEE,
   GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
 } from './data.js';
 import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg, hashStr } from './art.js';
 import {
+  MISSIONS, checkUnlocks, customerStoryFor,
+} from './story.js';
+import {
   state, rankInfo, invoiceBreakdown, deliveryNumbers, money, signedMoney, signedNum,
   fmtPatience, patPct, seatCount, ACTION_LABELS, PART_ICON, getActive, findTicket, clamp, pick,
-  staffWagesTotal,
+  staffWagesTotal, staffOutputTotal,
 } from './core.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -485,7 +488,7 @@ export function helpMarkup() {
           <article><span class="hs-num">1</span><h3>${icon('scan')} Diagnose</h3><p>Select a walk-in ticket and hit <b>Run full diagnostics</b>. The scanner reveals every hidden fault — and timers pause while you work.</p></article>
           <article><span class="hs-num">2</span><h3>${icon('wrench')} Repair</h3><p>Pick any fault and play its mini-game. Flawless work earns <b>3★</b>, which feeds into your tip. Parts come off the shelf or are bought at cost.</p></article>
           <article><span class="hs-num">3</span><h3>${icon('coin')} Collect</h3><p>When every fault is fixed, <b>hand the item back</b> to collect the invoice and a tip. Customers who wait too long walk out and dent your reputation.</p></article>
-          <article><span class="hs-num">4</span><h3>${icon('sparkle')} Grow</h3><p>Spend profit on parts and upgrades, climb the ranks, and finish each day with your daily goal and rent covered. The clock runs 9 AM–6 PM.</p></article>
+          <article><span class="hs-num">4</span><h3>${icon('sparkle')} Grow</h3><p>Spend profit on parts, upgrades and staff, climb the ranks, and finish each day with your daily goal and rent covered. The clock runs 9 AM–6 PM.</p></article>
         </div>
         <div class="help-grid">
           <section>
@@ -502,8 +505,9 @@ export function helpMarkup() {
             <ul>
               <li>Invoices cover a diagnostic/bench fee, labour, and parts at cost, plus any rank or Shop Sign bonus.</li>
               <li>Tips grow with 3★ work, fast turnarounds and the Waiting Area.</li>
-              <li>Fix ${GOAL_TARGET} items in a day for a ${money(GOAL_BONUS)} bonus. Rent is charged when you close up.</li>
-              <li>Every delivered repair counts toward your next rank, from Backyard Fixer to Shop Owner.</li>
+              <li>Fix ${GOAL_TARGET} items in a day for a ${money(GOAL_BONUS)} bonus. Rent and staff wages are charged when you close up.</li>
+              <li>Hiring: the Staff board refreshes each morning. A ${money(JOB_LISTING_FEE)} listing brings four candidates; hires add queue seats and overflow bench income that scales with your daily goal progress. Wages come out at close.</li>
+              <li>Every delivered repair counts toward your next rank, from Backyard Fixer to Shop Owner — the top rank earns a place on the wall.</li>
             </ul>
           </section>
         </div>
@@ -565,7 +569,7 @@ export function deliveryMarkup(t, nums) {
         <span>Your 3★ work pays off in tips</span>
       </div>
       <button class="btn btn-primary btn-xl btn-collect" id="btnCollect" type="button" data-collect="${t.id}">Take payment ${money(nums.total)} ${icon('arrowRight')}</button>
-      <p class="delivery-fine">Cash is added to the till immediately. The next walk-in is waiting.</p>
+      <p class="delivery-fine">Cash is added to the till immediately. ${state.closing ? 'Head back to the counter to close up for the day.' : state.queue.length > 1 ? 'The next walk-in is waiting.' : 'The next walk-in is on the way.'}</p>
     </div>
   </div>`;
 }
@@ -577,22 +581,29 @@ export function summaryMarkup(s) {
   const rk = rankInfo(state.totalFixed);
   const repDelta = s.repEnd - s.repStart;
   const rankUp = s.rankAfter > s.rankStart;
+  const wages = s.wages || 0;
+  const staffOut = s.staffOutput || { jobs: 0, revenue: 0 };
   const stats = [
-    ['Appliances fixed', String(s.fixed), 'wrench'], ['Perfect 3★ jobs', String(s.perfect), 'star'],    ['Invoices', money(s.invoice), 'ticket'], ['Tips', money(s.tips), 'heart'],
-    ['Daily goal bonus', money(s.bonus), 'target'], ['Parts bought at cost', money(s.spent), 'module'],
-    ['Walked out', String(s.lost), 'walk'], ['Rent', money(s.rent), 'shop'], ['Close-up rollovers', String(s.rolled), 'clock'],
+    ['Items fixed', String(s.fixed), 'wrench'], ['Perfect 3★ jobs', String(s.perfect), 'star'],
+    ['Invoices', money(s.invoice), 'ticket'], ['Tips', money(s.tips), 'heart'],
+    ['Daily goal bonus', money(s.bonus), 'target'],
+    [`Staff output${staffOut.jobs ? ` (${staffOut.jobs})` : ''}`, money(staffOut.revenue), 'user'],
+    ['Emergency parts', money(s.spent), 'module'],
+    ['Staff wages', wages > 0 ? `−${money(wages)}` : money(0), 'coin'],
+    ['Walked out', String(s.lost), 'walk'], ['Rolled to tomorrow', String(s.rolled), 'clock'],
+    ['Rent', money(s.rent), 'shop'],
   ];
   return `<div class="modal-layer is-open" id="summaryModal">
     <div class="modal-backdrop"></div>
     <div class="modal summary-modal" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
       <div class="summary-head">
-        <span class="eyebrow">DAY ${s.day} · SHIFT REPORT · CLOSED AT 6:00 PM</span>
+        <span class="eyebrow">DAY ${s.day} · SHIFT REPORT · CLOSED FOR THE DAY</span>
         <h2 id="sumTitle">${s.goalMet ? 'What a shift!' : 'That’s a wrap!'}</h2>
         <p>${s.goalMet ? 'Daily goal smashed — the neighborhood is talking about Fixwire.' : 'Shutters down, soldering iron off. Count the till and rest those hands.'}</p>
         ${s.goalMet ? `<span class="goal-stamp">${icon('check')} DAILY GOAL COMPLETE · +${money(GOAL_BONUS)} BONUS</span>` : `<span class="goal-stamp is-missed">${icon('target')} DAILY GOAL · ${s.fixed}/${GOAL_TARGET} FIXED</span>`}
       </div>
       <div class="summary-hero">
-        <div class="sum-big"><small>NET FOR THE DAY</small><strong class="${s.net >= 0 ? 'pos' : 'neg'}">${signedMoney(s.net)}</strong><span>after ${money(s.rent)} rent</span></div>
+        <div class="sum-big"><small>NET FOR THE DAY</small><strong class="${s.net >= 0 ? 'pos' : 'neg'}">${signedMoney(s.net)}</strong><span>after ${money(s.rent)} rent${wages > 0 ? ` + ${money(wages)} wages` : ''}</span></div>
         <div class="sum-hero-side">
           <div><small>EARNED</small><b>${money(s.earned)}</b></div>
           <div><small>CASH IN TILL</small><b>${money(s.cashAfter)}</b></div>
@@ -638,8 +649,140 @@ export function confirmMarkup({ title, text, confirmLabel, iconName = 'clock' })
 }
 
 /* ------------------------------------------------------------------ */
-/* Character creation                                                   */
+/* Shop Owner finale                                                    */
 /* ------------------------------------------------------------------ */
+export function finaleMarkup() {
+  const shop = esc(state.meta.shopName || 'Fixwire');
+  const owner = esc(state.meta.playerName || 'Rookie');
+  const staffN = (state.staff || []).length;
+  const upg = Object.entries(state.upgrades || {}).reduce((s, [key, v]) => {
+    const max = UPGRADES[key]?.maxLevel || 0;
+    return s + Math.min(max, v || 0);
+  }, 0);
+  return `<div class="modal-layer is-open" id="finaleModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal finale-modal" role="dialog" aria-modal="true" aria-labelledby="finaleTitle">
+      <div class="finale-glow" aria-hidden="true"></div>
+      <span class="eyebrow">MILESTONE UNLOCKED · SHOP OWNER</span>
+      <div class="finale-badge" aria-hidden="true">${icon('sparkle')}</div>
+      <h2 id="finaleTitle">${shop} is a real repair shop!</h2>
+      <p class="finale-lead">From a wobbly bench and one nervous toaster to the busiest counter on the block — ${owner}, you built it.</p>
+      <div class="finale-stats">
+        <div><small>DAYS OPEN</small><b>${state.day}</b></div>
+        <div><small>ITEMS FIXED</small><b>${state.totalFixed}</b></div>
+        <div><small>TOTAL EARNED</small><b>${money(state.totalEarned)}</b></div>
+        <div><small>TEAM</small><b>${staffN} ${staffN === 1 ? 'helper' : 'helpers'}</b></div>
+        <div><small>UPGRADES</small><b>${upg}/8</b></div>
+        <div><small>REPUTATION</small><b>${state.reputation.toFixed(1)} / 5</b></div>
+      </div>
+      <blockquote class="finale-quote">“People don’t just bring you their broken things anymore — they bring you their favorites. That’s the ${shop} difference.”</blockquote>
+      <button class="btn btn-primary btn-xl" type="button" data-close="finale">Keep the shop running ${icon('arrowRight')}</button>
+      <p class="finale-foot">New walk-ins, bigger jobs and your daily goal will keep coming. The bench is yours, Owner.</p>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Story book                                                           */
+/* ------------------------------------------------------------------ */
+function unlockHint(m) {
+  const c = m.unlock || {};
+  const st = state.story || {};
+  const parts = [];
+  if (c.totalFixed !== undefined) parts.push(`Fix ${c.totalFixed} item${c.totalFixed === 1 ? '' : 's'} total`);
+  if (c.day !== undefined) parts.push(`Reach day ${c.day}`);
+  if (c.staff !== undefined) parts.push(`Hire ${c.staff} staff member${c.staff === 1 ? '' : 's'}`);
+  if (c.rank !== undefined) parts.push(`Reach ${RANKS[c.rank]?.name || 'the next rank'}`);
+  if (c.partsBoughtTotal !== undefined) parts.push(`Buy ${c.partsBoughtTotal} parts total`);
+  if (c.devicesFixed !== undefined) parts.push(`Fix ${c.devicesFixed} different device types`);
+  if (c.customersServed !== undefined) parts.push(`Serve ${c.customersServed} customers`);
+  if (c.upgrades !== undefined) parts.push(`Buy ${c.upgrades} shop upgrades`);
+  if (c.goalMet !== undefined) parts.push('Hit the daily goal');
+  if (c.perfectShift !== undefined) parts.push(`Get ${c.perfectShift} flawless fixes in a day`);
+  if (c.peakDayFixed !== undefined) parts.push(`Fix ${c.peakDayFixed} items in one day`);
+  if (c.closedClean !== undefined) parts.push('Close a day with no walk-outs');
+  return parts.length ? parts.join(' • ') : 'Available';
+}
+
+function rewardLine(m) {
+  const r = m.reward || {};
+  const bits = [];
+  if (r.cash) bits.push(`${money(r.cash)}`);
+  for (const [partId, n] of Object.entries(r.parts || {})) {
+    const info = PARTS[partId];
+    if (info) bits.push(`${n}× ${info.name}`);
+  }
+  return bits.length ? `Reward: ${bits.join(' · ')}` : 'Reward: the satisfaction of a job well done';
+}
+
+export function storyMarkup() {
+  const st = state.story || {};
+  const completed = new Set(st.completed || []);
+  const chapters = [...new Set(MISSIONS.map((m) => m.chapter))].sort((a, b) => a - b);
+  const currentChapter = Math.max(st.currentChapter || 1, 1);
+
+  const chapterHTML = chapters.map((ch) => {
+    const missions = MISSIONS.filter((m) => m.chapter === ch);
+    const chapterDone = missions.every((m) => completed.has(m.id));
+    const isCurrent = ch === currentChapter;
+    const missionHTML = missions.map((m) => {
+      const done = completed.has(m.id);
+      const avail = !done && checkUnlocks(m.unlock, state);
+      let status, statusCls, body;
+      if (done) {
+        status = `${icon('check')} Completed`;
+        statusCls = 'is-done';
+        body = `<p class="mission-complete">${m.completeText}</p><p class="mission-reward">${rewardLine(m)}</p>`;
+      } else if (avail) {
+        status = `${icon('sparkle')} Available`;
+        statusCls = 'is-avail';
+        body = `<p class="mission-start">${m.startText}</p><p class="mission-reward">${rewardLine(m)}</p>`;
+      } else {
+        status = `${icon('lock')} Locked`;
+        statusCls = 'is-locked';
+        body = `<p class="mission-locked">${unlockHint(m)}</p>`;
+      }
+      return `<article class="mission ${statusCls} ${isCurrent ? 'is-current' : ''}">
+        <div class="mission-head">
+          <span class="mission-status ${statusCls}">${status}</span>
+          <span class="mission-ch">${ch}</span>
+        </div>
+        <h3 class="mission-title">${m.title}</h3>
+        ${body}
+      </article>`;
+    }).join('');
+    return `<section class="story-chapter ${chapterDone ? 'is-done' : ''} ${isCurrent ? 'is-current' : ''}">
+      <div class="chapter-head">
+        <span class="chapter-num">${icon('book')} Chapter ${ch}</span>
+        <h2>${missions[0]?.chapterName || `Chapter ${ch}`}</h2>
+        ${chapterDone ? `<span class="chapter-done">${icon('check')} Complete</span>` : ''}
+      </div>
+      <div class="mission-list">${missionHTML}</div>
+    </section>`;
+  }).join('');
+
+  const doneCount = completed.size;
+  return `<div class="modal-layer is-open" id="storyModal">
+    <div class="modal-backdrop" data-close="story"></div>
+    <div class="modal story-modal" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+      <header class="modal-head">
+        <div class="mh-title">
+          <span class="mh-ico">${icon('book')}</span>
+          <div><span class="eyebrow">THE FIXWIRE STORY BOOK</span><h2 id="storyTitle">Your shop, your story</h2></div>
+        </div>
+        <div class="mh-right"><button class="icon-btn modal-x" type="button" data-close="story" aria-label="Close story book">${icon('close')}</button></div>
+      </header>
+      <div class="story-scroll">
+        <div class="story-progress">
+          <span>${doneCount} / ${MISSIONS.length} moments</span>
+          <div class="progress-track"><i style="width:${(doneCount / MISSIONS.length) * 100}%"></i></div>
+        </div>
+        <p class="story-intro">Every repair has a story behind it. These are the moments that shaped ${esc(state.meta.shopName || 'Fixwire')} — the customers, the fixes, and the milestones that turned a wobbly bench into a real repair shop.</p>
+        ${chapterHTML}
+      </div>
+    </div>
+  </div>`;
+}
 export function createMarkup({ playerName = '', shopName = '', background = 'tinkerer', avatarSeed = 'Fix', gender = 'any' } = {}) {
   const bg = BACKGROUNDS.find((b) => b.id === background) || BACKGROUNDS[0];
   const g = GENDERS.find((x) => x.id === gender) || GENDERS[0];
@@ -703,7 +846,8 @@ export function createMarkup({ playerName = '', shopName = '', background = 'tin
 export function staffMarkup() {
   const staff = state.staff || [];
   const offers = state.jobOffers || [];
-  const wages = staffWagesTotal ? staffWagesTotal() : 0;
+  const wages = staffWagesTotal();
+  const output = staffOutputTotal();
   return `<div class="modal-layer is-open" id="staffModal">
     <div class="modal-backdrop" data-close="staff"></div>
     <div class="modal staff-modal" role="dialog" aria-modal="true" aria-labelledby="staffTitle">
@@ -719,29 +863,31 @@ export function staffMarkup() {
       </header>
       <div class="staff-scroll">
         <section class="staff-section">
-          <div class="sec-head"><span class="eyebrow">YOUR TEAM</span><span class="sec-count">${staff.length} hired</span></div>
+          <div class="sec-head"><span class="eyebrow">YOUR TEAM</span><span class="sec-count">${staff.length} hired · ${seatCount()} queue seat${seatCount() === 1 ? '' : 's'} total</span></div>
           <div class="staff-list">
             ${staff.length ? staff.map((s) => {
               const role = STAFF_ROLES[s.roleId];
+              const out = role.output || { jobs: 0, revenue: 0 };
               return `<div class="staff-card">
                 <div class="staff-avatar">${avatarSvg(hashStr(s.name), 40)}</div>
                 <div class="staff-info">
                   <div class="staff-name">${esc(s.name)} <span class="staff-role">${role.name}</span></div>
                   <div class="staff-wage">${icon('coin')} ${money(role.wage)}/day</div>
-                  <div class="staff-seats">${icon('counter')} +${role.seats} queue seat${role.seats === 1 ? '' : 's'}</div>
+                  <div class="staff-seats">${icon('counter')} +${role.seats} queue seat${role.seats === 1 ? '' : 's'} <i>·</i> ${icon('wrench')} up to ${out.jobs} overflow job${out.jobs === 1 ? '' : 's'} (${money(out.revenue)}/day at goal)</div>
                 </div>
                 <button class="btn btn-soft btn-sm" type="button" data-dismiss="${s.id}" title="Let ${esc(s.name)} go">${icon('walk')} Dismiss</button>
               </div>`;
             }).join('') : `<div class="empty-note">No staff yet. Post a listing and hire your first helper.</div>`}
           </div>
-          <div class="staff-wages-note">${icon('coin')} Total wages: <b>${money(wages)}/day</b> · deducted at close of business</div>
+          <div class="staff-wages-note">${icon('coin')} Wages: <b>${money(wages)}/day</b>${staff.length ? ` · Overflow bench: up to <b>${money(output.revenue)}/day</b> from ${output.jobs} job${output.jobs === 1 ? '' : 's'}, scaling with your daily goal` : ' · Hires add queue seats and overflow bench income'} · wages paid at close</div>
         </section>
 
         <section class="staff-section">
-          <div class="sec-head"><span class="eyebrow">JOB OFFERS</span><span class="sec-count">${offers.length} available</span></div>
+          <div class="sec-head"><span class="eyebrow">JOB OFFERS</span><span class="sec-count">${offers.length} available · refreshes each morning</span></div>
           <div class="offer-list">
             ${offers.length ? offers.map((o) => {
               const role = STAFF_ROLES[o.roleId];
+              const out = role.output || { jobs: 0, revenue: 0 };
               const affordable = state.cash >= role.cost;
               return `<div class="offer-card ${affordable ? '' : 'is-unaffordable'}">
                 <div class="offer-left">
@@ -749,6 +895,11 @@ export function staffMarkup() {
                   <div class="offer-info">
                     <div class="offer-name">${esc(o.name)} <span class="offer-role">${role.name}</span></div>
                     <div class="offer-desc">${role.desc}</div>
+                    <div class="offer-meta">
+                      <span>${icon('coin')} ${money(role.wage)}/day</span>
+                      <span>${icon('counter')} +${role.seats} seat${role.seats === 1 ? '' : 's'}</span>
+                      <span>${icon('wrench')} ${out.jobs} overflow job${out.jobs === 1 ? '' : 's'} · up to ${money(out.revenue)}/day at goal</span>
+                    </div>
                   </div>
                 </div>
                 <div class="offer-right">
@@ -758,11 +909,11 @@ export function staffMarkup() {
                   </button>
                 </div>
               </div>`;
-            }).join('') : `<div class="empty-note">No offers on the board right now. Post a listing to attract candidates.</div>`}
+            }).join('') : `<div class="empty-note">No offers on the board right now. Post a listing to attract candidates — fresh ones also arrive each morning.</div>`}
           </div>
           <div class="offer-actions">
             <button class="btn btn-soft" type="button" data-post-listing>${icon('sparkle')} Post a job listing · ${money(JOB_LISTING_FEE)}</button>
-            <button class="btn btn-ghost btn-sm" type="button" data-refresh-offers>${icon('rotate')} Refresh offers</button>
+            <span class="offer-note">${icon('info')} A listing replaces the board with 4 fresh candidates.</span>
           </div>
         </section>
       </div>

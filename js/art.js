@@ -54,11 +54,23 @@ const P = {
   counter: '<path d="M3.5 9.5h17M5 9.5V20M19 9.5V20M8 20v-5.5h8V20M9 6.5h6v3H9z"/>',
   star: '<path d="m12 3.2 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2l-5.4 2.9 1-6.1L3.2 9.7l6.1-.9z"/>',
   bolt: '<path d="M13 2.5 4.8 13.7H11L10 21.5l8.2-11.2H12z"/>',
+  book: '<path d="M4 19.5v-15L12 7l8 7.5v15z"/><path d="M4 10.5h16M12 3v18M12 21l-8-7.5M12 21l8-7.5"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.5-6 7.5-6s6.9 2 7.5 6"/>',
   x: '<path d="m6 6 12 12M18 6 6 18"/>',
   volume: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/>',
   cursor: '<path d="M5 3.5 19 12l-6.2 1.5L10 20z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>',
+  fuse: '<rect x="4" y="9" width="16" height="6" rx="3"/><path d="M8 12h8M2.5 10.2v3.6M21.5 10.2v3.6"/>',
+  cord: '<path d="M9.5 3v4.5M14.5 3v4.5"/><path d="M7 7.5h10v3.2a5 5 0 0 1-10 0z"/><path d="M12 15.7V21"/>',
+  switch: '<rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="15.5" cy="12" r="2.8" fill="currentColor" stroke="none"/><path d="M7.5 12h4"/>',
+  element: '<path d="M4 12h2.2a2 2 0 0 1 2-2v4a2 2 0 0 0 2 2h3.6a2 2 0 0 0 2-2V10a2 2 0 0 1 2-2H20"/><path d="M4 8.5v7M20 8.5v7"/>',
+  motor: '<circle cx="11" cy="12" r="6.5"/><path d="M8.5 15V9l2.5 3.5L13.5 9v6M17.5 8.5v7"/><path d="M17.5 12h3M20 9.5l1.5-1.5M20 14.5l1.5 1.5"/>',
+  brushes: '<rect x="7" y="4" width="8" height="9" rx="2"/><path d="M11 13v3.5M7 20.5h8M8 16.5h6M17.5 6.5l3 1.5M17.5 10.5l3-1.5"/>',
+  latch: '<path d="M5 4.5h8v15H5z"/><path d="M13 11h5a1.8 1.8 0 0 1 0 3.6h-5"/><circle cx="9" cy="12" r="1.4"/><path d="M18.5 7.5v3"/>',
+  valve: '<path d="M2.5 12h5M16.5 12h5"/><path d="M7.5 8h9v8h-9z"/><path d="M12 8V5.5M8.5 5.5h7"/><path d="M10 16v3M14 16v3"/>',
+  psu: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="m12.5 8.5-2.5 4h2.3l-.8 3 3.5-4h-2.5z"/><path d="M6.5 10v4M9 10v4"/>',
+  gpu: '<rect x="3" y="8.5" width="18" height="8.5" rx="2"/><circle cx="9" cy="12.8" r="2.3"/><path d="M13.8 11.3h4.2M13.8 14.3h4.2M6 17v2.5M18 17v2.5M3 12H1.5"/>',
+  disc: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.2M19 16.5A8.5 8.5 0 0 1 12 20.5"/>',
 };
 
 export function icon(name, cls = '') {
