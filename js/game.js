@@ -20,7 +20,7 @@ const el = {};
 const ui = {
   busy: null, scanTicketId: null, scanStart: 0, scanDur: 2100,
   modal: null, confirmAction: null, shopTab: 'parts', saveAcc: 0, lastT: 0,
-  create: { playerName: '', shopName: '', background: 'tinkerer', avatarSeed: 'Fix' },
+  create: { playerName: '', shopName: '', background: 'tinkerer', avatarSeed: 'Fix', gender: 'any' },
 };
 
 function cacheEls() {
@@ -57,6 +57,7 @@ function openCreate() {
     shopName: state.meta?.shopName || 'Fixwire',
     background: state.meta?.background || 'tinkerer',
     avatarSeed: state.meta?.avatarSeed || 'Fix',
+    gender: state.meta?.gender || 'any',
   };
   openModal(M.createMarkup(ui.create), 'create');
 }
@@ -498,6 +499,12 @@ function onModalClick(e) {
   if (seedBtn) {
     captureCreateInputs();
     ui.create.avatarSeed = seedBtn.dataset.seed;
+    rerenderCreate(); playSfx('click'); return;
+  }
+  const genderBtn = e.target.closest('[data-gender]');
+  if (genderBtn) {
+    captureCreateInputs();
+    ui.create.gender = genderBtn.dataset.gender;
     rerenderCreate(); playSfx('click'); return;
   }
   if (e.target.closest('[data-create-go]')) { finishCreate(); return; }

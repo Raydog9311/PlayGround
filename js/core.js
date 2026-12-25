@@ -1,6 +1,6 @@
 // FIXWIRE — game state, ticket generation, economy
 import {
-  DEVICES, FAULTS, PARTS, UPGRADES, RANKS, CUSTOMERS, BACKGROUNDS,
+  DEVICES, FAULTS, PARTS, UPGRADES, RANKS, CUSTOMERS, BACKGROUNDS, GENDERS,
   STAFF_ROLES, STAFF_NAMES, makeJobOffer, JOB_LISTING_FEE,
   GOAL_TARGET, GOAL_BONUS, DIAG_FEE, DAY_LENGTH, START_CASH, START_REP, START_PARTS,
 } from './data.js';
@@ -58,7 +58,7 @@ export function newGameState() {
     meta: {
       greeted: false, created: false,
       playerName: 'Rookie', shopName: 'Fixwire',
-      background: 'tinkerer', avatarSeed: 'Fix',
+      background: 'tinkerer', avatarSeed: 'Fix', gender: 'any',
     },
     staff: [],
     jobOffers: [],
@@ -102,7 +102,7 @@ export function saveState() {
 }
 export function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* noop */ } }
 
-export function createCharacter({ playerName = 'Rookie', shopName = 'Fixwire', background = 'tinkerer', avatarSeed = 'Fix' } = {}) {
+export function createCharacter({ playerName = 'Rookie', shopName = 'Fixwire', background = 'tinkerer', avatarSeed = 'Fix', gender = 'any' } = {}) {
   if (!state) return null;
   const bg = BACKGROUNDS.find((b) => b.id === background) || BACKGROUNDS[0];
   const cleanName = String(playerName).trim().slice(0, 20) || 'Rookie';
@@ -111,6 +111,7 @@ export function createCharacter({ playerName = 'Rookie', shopName = 'Fixwire', b
   state.meta.shopName = cleanShop;
   state.meta.background = bg.id;
   state.meta.avatarSeed = String(avatarSeed).slice(0, 20) || cleanName;
+  state.meta.gender = GENDERS.find((g) => g.id === gender) ? gender : 'any';
   state.meta.created = true;
   const granted = {};
   for (const [id, n] of Object.entries(bg.bonus?.parts || {})) {

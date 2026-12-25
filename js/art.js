@@ -127,15 +127,19 @@ const HAIRS = ['#2a1c16', '#4a2d1d', '#7a4a2a', '#c58a4d', '#d9c7a8', '#1c1a1b',
 const SHIRTS = ['#ff8a3c', '#5fe3c4', '#7a8cff', '#f2c14e', '#ef6f6c', '#58a6a0', '#c78be0', '#e9dcc8', '#5a9bd8'];
 const BGS = ['#f4c89a', '#a9dcd0', '#b8c4f2', '#f2b3ac', '#f3d58c', '#c7b6e8', '#9fd0e6'];
 
-export function avatarSvg(seed, size = 40, cls = '') {
+export function avatarSvg(seed, size = 40, cls = '', gender = 'any') {
   const r = makeRng((seed || 1) + 77);
   const pick = (arr) => arr[Math.floor(r() * arr.length)];
   const skin = pick(SKINS), hair = pick(HAIRS), shirt = pick(SHIRTS), bg = pick(BGS);
-  const style = Math.floor(r() * 6);
   const glasses = r() < 0.32;
   const phones = !glasses && r() < 0.18;
   const cid = nid('av');
   let hairBack = '', hairFront = '';
+  const male = gender === 'male';
+  const female = gender === 'female';
+  // Pick a hairstyle suited to the chosen gender (any = random across all).
+  const stylePool = male ? [0, 2, 3] : female ? [1, 4, 5] : [0, 1, 2, 3, 4, 5];
+  const style = pick(stylePool);
   if (style === 0) hairFront = `<path d="M18.5 29c-.5-9 4.5-15 13.5-15s14 6 13.5 15c-1.8-5-5.5-8-13.5-8s-11.7 3-13.5 8Z" fill="${hair}"/>`;
   if (style === 1) { hairBack = `<path d="M17 30c-2-12 4-18 15-18s17 6 15 18l1 13H16Z" fill="${hair}"/>`; hairFront = `<path d="M19 28c1-7 6-10 13-10s12 3 13 10c-3-3-8-5-13-5s-10 2-13 5Z" fill="${hair}"/>`; }
   if (style === 2) { hairBack = `<circle cx="32" cy="11" r="6.5" fill="${hair}"/>`; hairFront = `<path d="M18.5 29c-.5-9 4.5-15 13.5-15s14 6 13.5 15c-1.8-5-5.5-8-13.5-8s-11.7 3-13.5 8Z" fill="${hair}"/>`; }
@@ -144,7 +148,8 @@ export function avatarSvg(seed, size = 40, cls = '') {
   if (style === 5) { hairFront = `<path d="M21 34c1.5 9 6.5 13 11 13s9.5-4 11-13c-3 2.5-6.5 3.5-11 3.5S24 36.5 21 34Z" fill="${hair}"/>`; }
   const glassesM = glasses ? `<g fill="none" stroke="#2a2019" stroke-width="1.7"><circle cx="26.3" cy="29.6" r="4.6"/><circle cx="37.7" cy="29.6" r="4.6"/><path d="M30.9 29.4h2.2M21.7 28.5l-3.2-.8M42.3 28.5l3.2-.8"/></g>` : '';
   const phonesM = phones ? `<path d="M17.5 28a14.5 12 0 0 1 29 0" fill="none" stroke="#2b2533" stroke-width="2.6" stroke-linecap="round"/><rect x="13" y="25.5" width="5.5" height="10" rx="2.4" fill="#ff8a3c"/><rect x="45.5" y="25.5" width="5.5" height="10" rx="2.4" fill="#ff8a3c"/>` : '';
-  const earrings = r() < 0.3 ? `<circle cx="19" cy="35" r="1.6" fill="#ffd166"/>` : '';
+  const earrings = !male && r() < (female ? 0.6 : 0.3) ? `<circle cx="19" cy="35" r="1.6" fill="#ffd166"/>` : '';
+  const stubble = male && r() < 0.45 ? `<path d="M22.5 33.5c1.2 0 2.4 0 3.6-.4M31.5 33.5c-1.2 0-2.4 0-3.6-.4" stroke="#8a5a3e" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"/>` : '';
   return `<svg class="avatar ${cls}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
     <defs><clipPath id="${cid}"><circle cx="32" cy="32" r="32"/></clipPath></defs>
     <g clip-path="url(#${cid})">
@@ -154,7 +159,7 @@ export function avatarSvg(seed, size = 40, cls = '') {
       <path d="M7 66c1-14 11-20 25-20s24 6 25 20Z" fill="${shirt}"/>
       <path d="M26 42h12v9H26z" fill="${skin}"/>
       <path d="M26 47c3 4 9 4 12 0v4H26z" fill="#000" opacity=".12"/>
-      <ellipse cx="32" cy="29.5" rx="13" ry="15" fill="${skin}"/>
+      <ellipse cx="32" cy="29.5" rx="${female ? 14 : 12}" ry="15" fill="${skin}"/>
       <ellipse cx="19.2" cy="30.5" rx="2.6" ry="3.6" fill="${skin}"/><ellipse cx="44.8" cy="30.5" rx="2.6" ry="3.6" fill="${skin}"/>
       ${hairFront}
       <ellipse cx="24.5" cy="35.6" rx="3" ry="2" fill="#ff7a6b" opacity=".28"/><ellipse cx="39.5" cy="35.6" rx="3" ry="2" fill="#ff7a6b" opacity=".28"/>
@@ -163,7 +168,7 @@ export function avatarSvg(seed, size = 40, cls = '') {
       <path d="M23.2 25.9c1.8-1.2 4-1.2 5.8-.2M35 25.7c1.8-1 4-1 5.8.2" stroke="${hair}" stroke-width="1.5" stroke-linecap="round" fill="none"/>
       <path d="M31 31.2c.3 1.6.7 2.4 1.6 2.4" stroke="#00000038" stroke-width="1.3" stroke-linecap="round" fill="none"/>
       <path d="M27.4 37.2c2.6 3 6.6 3 9.2 0" stroke="#5a2c25" stroke-width="1.9" stroke-linecap="round" fill="none"/>
-      ${glassesM}${phonesM}${earrings}
+      ${stubble}${glassesM}${phonesM}${earrings}
     </g>
   </svg>`;
 }

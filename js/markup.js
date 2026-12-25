@@ -1,7 +1,7 @@
 // FIXWIRE — pure HTML/SVG markup builders
 import {
   DEVICES, FAULTS, PARTS, PART_ORDER, UPGRADES, RANKS, DELIVERY_LINES,
-  BACKGROUNDS, AVATAR_SEEDS, STAFF_ROLES, STAFF_NAMES, JOB_LISTING_FEE,
+  BACKGROUNDS, AVATAR_SEEDS, GENDERS, STAFF_ROLES, STAFF_NAMES, JOB_LISTING_FEE,
   GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
 } from './data.js';
 import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg, hashStr } from './art.js';
@@ -640,8 +640,9 @@ export function confirmMarkup({ title, text, confirmLabel, iconName = 'clock' })
 /* ------------------------------------------------------------------ */
 /* Character creation                                                   */
 /* ------------------------------------------------------------------ */
-export function createMarkup({ playerName = '', shopName = '', background = 'tinkerer', avatarSeed = 'Fix' } = {}) {
+export function createMarkup({ playerName = '', shopName = '', background = 'tinkerer', avatarSeed = 'Fix', gender = 'any' } = {}) {
   const bg = BACKGROUNDS.find((b) => b.id === background) || BACKGROUNDS[0];
+  const g = GENDERS.find((x) => x.id === gender) || GENDERS[0];
   return `<div class="modal-layer is-open" id="createModal">
     <div class="modal-backdrop"></div>
     <div class="modal create-modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
@@ -653,7 +654,7 @@ export function createMarkup({ playerName = '', shopName = '', background = 'tin
       </header>
       <div class="create-scroll">
         <div class="create-top">
-          <div class="create-avatar-preview" id="createAvatar">${avatarSvg(hashStr(avatarSeed), 88)}</div>
+          <div class="create-avatar-preview" id="createAvatar">${avatarSvg(hashStr(avatarSeed), 88, '', gender)}</div>
           <div class="create-fields">
             <label class="field"><span>Your name</span>
               <input id="createName" type="text" maxlength="20" value="${esc(playerName)}" placeholder="Rookie" autocomplete="off" spellcheck="false" />
@@ -664,9 +665,18 @@ export function createMarkup({ playerName = '', shopName = '', background = 'tin
             <div class="create-look">
               <span class="create-look-label">Look</span>
               <div class="look-row">
-                ${AVATAR_SEEDS.map((s) => `<button type="button" class="look-btn ${s === avatarSeed ? 'is-active' : ''}" data-seed="${s}" title="Look ${s}">${avatarSvg(hashStr(s), 34)}</button>`).join('')}
+                ${AVATAR_SEEDS.map((s) => `<button type="button" class="look-btn ${s === avatarSeed ? 'is-active' : ''}" data-seed="${s}" title="Look ${s}">${avatarSvg(hashStr(s), 34, '', gender)}</button>`).join('')}
               </div>
             </div>
+          </div>
+        </div>
+        <div class="create-section">
+          <h3>${icon('user')} Pick your gender</h3>
+          <div class="create-genders">
+            ${GENDERS.map((gd) => `<button type="button" class="gender-btn ${gd.id === g.id ? 'is-active' : ''}" data-gender="${gd.id}">
+              <strong>${gd.name}</strong>
+              <span>${gd.desc}</span>
+            </button>`).join('')}
           </div>
         </div>
         <div class="create-section">
