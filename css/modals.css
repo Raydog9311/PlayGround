@@ -346,3 +346,16 @@
 .bg-card em { display: inline-flex; align-items: center; gap: 5px; font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--mint); }
 .bg-card em .ico { width: 13px; height: 13px; }
 .create-actions { display: flex; justify-content: flex-end; }
+
+/* ---------- Gender selector ---------- */
+.create-genders { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.gender-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 16px;
+  background: linear-gradient(180deg, #2e231a, #291f17); border: 1.5px solid #3f3024;
+  border-radius: 14px; color: #e8d6c2; cursor: pointer; transition: border-color .15s ease, transform .12s ease;
+  min-width: 110px;
+}
+.gender-btn:hover { border-color: #5d4633; transform: translateY(-1px); }
+.gender-btn.is-active { border-color: var(--orange); background: linear-gradient(180deg, #3a2a1c, #2b2017); }
+.gender-btn strong { font-size: 14px; color: #fff2e1; }
+.gender-btn span { font-size: 10.5px; color: #b8a28c; line-height: 1.35; }

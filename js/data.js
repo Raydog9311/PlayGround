@@ -339,6 +339,12 @@ export const BACKGROUNDS = [
 
 export const AVATAR_SEEDS = ['Fix', 'Wire', 'Volt', 'Spark', 'Amp', 'Ohm', 'Watt', 'Joule'];
 
+export const GENDERS = [
+  { id: 'any', name: 'Any', desc: 'Surprise me with any look.' },
+  { id: 'male', name: 'Male', desc: 'Shorter styles and a laid-back look.' },
+  { id: 'female', name: 'Female', desc: 'Longer styles with earrings.' },
+];
+
 /* ------------------------------------------------------------------ */
 /* Staff & job offers                                                 */
 /* ------------------------------------------------------------------ */
