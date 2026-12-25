@@ -2,19 +2,21 @@
 import {
   DEVICES, FAULTS, PARTS, PART_ORDER, UPGRADES, RANKS, DELIVERY_LINES,
   BACKGROUNDS, AVATAR_SEEDS, GENDERS, STAFF_ROLES, JOB_LISTING_FEE,
-  GOAL_TARGET, GOAL_BONUS, DAY_LENGTH,
+  GOAL_TARGET, GOAL_BONUS, DAY_LENGTH, GAME_LABELS,
 } from './data.js';
 import { icon, starIcon, starsMarkup, deviceThumb, deviceArt, avatarSvg, hashStr, customerArt } from './art.js';
 import {
-  MISSIONS, checkUnlocks, customerStoryFor,
+  MISSIONS, checkUnlocks, customerStoryFor, STORY_CUSTOMERS,
 } from './story.js';
 import {
   state, rankInfo, invoiceBreakdown, deliveryNumbers, money, signedMoney, signedNum,
   fmtPatience, patPct, seatCount, ACTION_LABELS, PART_ICON, getActive, findTicket, clamp, pick,
-  staffWagesTotal, staffOutputTotal, customerState,
+  staffWagesTotal, staffOutputTotal, customerState, customerGenderFor,
 } from './core.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const custGender = (t) => t.customer?.gender || customerGenderFor(t.customer?.seed);
 
 /* ------------------------------------------------------------------ */
 /* HUD                                                                 */
@@ -142,12 +144,13 @@ function queueCard(t) {
     <div class="tc-top">
       <span class="tc-no">No. ${t.no}</span>
       <span class="tc-device">${DEVICES[t.device].name}</span>
+      ${t.special ? `<span class="tc-special">${icon('heart')} STORY</span>` : ''}
       ${active ? '<span class="tc-live"><i></i>ON BENCH</span>' : ''}
     </div>
     <div class="tc-main">
       <div class="tc-info">
         <h3>${esc(t.model)}</h3>
-        <div class="tc-cust">${avatarSvg(t.customer.seed, 22)}<span>${esc(t.customer.name)}</span></div>
+        <div class="tc-cust">${avatarSvg(t.customer.seed, 22, '', custGender(t))}<span>${esc(t.customer.name)}</span></div>
       </div>
       <div class="tc-thumb">${deviceThumb(t.device)}</div>
     </div>
@@ -201,14 +204,13 @@ export function deviceStageMarkup(t, scanning) {
   const active = t.faults.filter((f) => !f.fixed).map((f) => f.id);
   const allFixed = active.length === 0;
   const cState = customerState(t);
-  const gender = state.meta?.gender || 'any';
   return `<div class="bench-stage" data-device="${t.device}">
     <div class="device-wrap-art ${allFixed ? 'is-complete' : ''} ${scanning ? 'is-scanning' : ''}">
       <div class="device-halo" aria-hidden="true"></div>
       ${deviceArt(t.device, active)}
     </div>
     <div class="customer-panel ${cState}">
-      ${customerArt(t.customer.seed, gender, cState, t.model)}
+      ${customerArt(t.customer.seed, custGender(t), cState, t.model)}
       <div class="customer-name">${esc(t.customer.name)}</div>
       <div class="customer-state ${cState}">${cState === 'happy' ? 'Picked up!' : cState === 'impatient' ? 'Impatient' : cState === 'worried' ? 'Worried' : 'Waiting'}</div>
     </div>
@@ -298,7 +300,7 @@ export function ticketEmptyMarkup() {
     <p>When a walk-in arrives, pick their ticket and follow the three beats of every Fixwire repair:</p>
     <ol class="mini-steps">
       <li><b>1</b><div><strong>Diagnose</strong><span>Run the scanner to expose every hidden fault.</span></div></li>
-      <li><b>2</b><div><strong>Repair</strong><span>Unscrew, scrub, solder or reflash — each fault is its own hands-on mini-game.</span></div></li>
+      <li><b>2</b><div><strong>Repair</strong><span>Probe fuses, wire plugs, seat brushes, time gears — every fault has its own hands-on task.</span></div></li>
       <li><b>3</b><div><strong>Collect</strong><span>Hand the item back, get paid, and earn bigger tips for quick, clean work.</span></div></li>
     </ol>
     <div class="te-actions">
@@ -331,10 +333,11 @@ function faultRow(t, f, revealed) {
     </div>`;
   }
   const needBuy = part && stock <= 0;
+  const modeLabel = GAME_LABELS[def.game] || 'Hands-on repair';
   return `<div class="fault-row" data-fault="${f.id}">
     <span class="fr-ic" style="--tone:${def.tone}">${icon(def.icon)}</span>
     <div class="fr-main">
-      <div class="fr-title"><b>${def.name}</b></div>
+      <div class="fr-title"><b>${def.name}</b><span class="fr-mode">${esc(modeLabel)}</span></div>
       <small>${def.symptom}</small>
       <div class="fr-meta">
         <span>${money(def.labor)} labour${part ? ` + ${money(part.price)} ${part.short.toLowerCase()}` : ' · no part needed'}</span>
@@ -365,8 +368,8 @@ export function ticketScrollMarkup(t) {
       </div>
       <h2 class="th-model">${esc(t.model)}</h2>
       <div class="th-cust">
-        ${avatarSvg(t.customer.seed, 36)}
-        <div class="th-cust-txt"><b>${esc(t.customer.name)}</b><small>Walk-in customer</small></div>
+        ${avatarSvg(t.customer.seed, 36, '', custGender(t))}
+        <div class="th-cust-txt"><b>${esc(t.customer.name)}</b><small>${t.special ? 'Story customer' : 'Walk-in customer'}</small></div>
         <div class="th-pat ${pct < 24 ? 'is-low' : ''}">
           <div class="th-pat-top">${icon('clock')}<span>Patience</span><b data-pat-text="${t.id}">${fmtPatience(t.patience)}</b></div>
           <div class="pat-track"><i data-pat-bar="${t.id}" style="width:${pct}%"></i></div>
@@ -385,6 +388,10 @@ export function ticketScrollMarkup(t) {
       <p>${esc(t.quote)}</p>
       <cite>— ${esc(t.customer.name.split(' ')[0])}, at the counter</cite>
     </blockquote>
+    ${t.story ? `<div class="cust-story ${t.special ? 'is-special' : ''}">
+      <span class="cs-ico">${icon(t.special ? 'heart' : 'book')}</span>
+      <div><b>${t.special ? 'Their story' : 'Why it matters'}</b><p>${esc(t.story)}</p></div>
+    </div>` : ''}
     <div class="sec-head">
       <span class="eyebrow">FAULT LOG</span>
       <span class="sec-count">${revealed ? `${fixed}/${total} fixed` : `${total} to identify`}</span>
@@ -501,12 +508,19 @@ export function helpMarkup() {
         </div>
         <div class="help-grid">
           <section>
-            <h3>${icon('wrench')} Mini-game cheatsheet</h3>
+            <h3>${icon('wrench')} Repair bench cheatsheet</h3>
             <ul>
-              <li><b>Replace:</b> press &amp; hold each screw to loosen it, click the open bay, grab the new part, then hold the screws to seal it up.</li>
-              <li><b>Clean:</b> click &amp; drag the brush over every speck of grime. Don’t miss a corner.</li>
-              <li><b>Solder:</b> hold to heat. Let go when the needle sits in the green zone — too cold won’t flow, too hot ruins the pad.</li>
-              <li><b>Flash / Calibrate:</b> watch the pads light up, then repeat the pattern. Keys <kbd>1</kbd>–<kbd>4</kbd> work too.</li>
+              <li><b>Part swap:</b> press &amp; hold each screw to loosen it, click the open bay, grab the new part, then hold the screws to seal it up.</li>
+              <li><b>Deep clean:</b> click &amp; drag the brush over every speck of grime. Don’t miss a corner.</li>
+              <li><b>Solder work:</b> hold to heat. Let go when the needle sits in the green zone — too cold won’t flow, too hot ruins the pad.</li>
+              <li><b>Firmware flash:</b> watch the pads light up, then repeat the pattern. Keys <kbd>1</kbd>–<kbd>4</kbd> work too.</li>
+              <li><b>Fuse rating check:</b> hold the probe to test the old fuse, read its rating, then pick the matching replacement from the tray.</li>
+              <li><b>Rewire plug:</b> pick a coloured wire, then click its matching terminal — brown to Live, blue to Neutral, green/yellow to Earth.</li>
+              <li><b>Switch test:</b> cycle the tester by flipping the switch (or pressing <kbd>Space</kbd>) whenever the target signal changes.</li>
+              <li><b>Brush service:</b> pull each worn brush, click in a fresh one, then press &amp; hold its spring until it seats.</li>
+              <li><b>Gear timing:</b> click each gear to turn it one tooth (Shift-click reverses) until every timing dot lines up with the top pointer.</li>
+              <li><b>Rail calibration:</b> nudge each voltage rail with − / + until it sits in the green band, then run the load test.</li>
+              <li><b>Stick calibration:</b> drag on the pad (or use arrow keys) to fight the drift and hold the dot in the centre ring until calibration fills.</li>
             </ul>
           </section>
           <section>
@@ -550,10 +564,11 @@ export function deliveryMarkup(t, nums) {
     <div class="modal delivery-modal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
       <div class="delivery-ribbon"><span>${icon('check')} REPAIR COMPLETE</span><span>TICKET No. ${t.no}</span></div>
       <div class="delivery-cust">
-        ${avatarSvg(t.customer.seed, 66)}
+        ${avatarSvg(t.customer.seed, 66, '', custGender(t))}
         <div class="delivery-say">
           <b>${esc(t.customer.name)}</b>
           <p>“${esc(quote)}”</p>
+          ${t.special ? `<span class="delivery-special">${icon('heart')} Story customer — their ${esc(DEVICES[t.device].name.toLowerCase())} is back in safe hands.</span>` : ''}
         </div>
       </div>
       <div class="delivery-device">
@@ -612,12 +627,19 @@ export function summaryMarkup(s) {
         ${s.goalMet ? `<span class="goal-stamp">${icon('check')} DAILY GOAL COMPLETE · +${money(GOAL_BONUS)} BONUS</span>` : `<span class="goal-stamp is-missed">${icon('target')} DAILY GOAL · ${s.fixed}/${GOAL_TARGET} FIXED</span>`}
       </div>
       <div class="summary-hero">
-        <div class="sum-big"><small>NET FOR THE DAY</small><strong class="${s.net >= 0 ? 'pos' : 'neg'}">${signedMoney(s.net)}</strong><span>after ${money(s.rent)} rent${wages > 0 ? ` + ${money(wages)} wages` : ''}</span></div>
+        <div class="sum-big"><small>NET FOR THE DAY</small><strong class="${s.net >= 0 ? 'pos' : 'neg'}">${signedMoney(s.net)}</strong><span>after ${money(s.rent)} rent${wages > 0 ? ` + ${money(wages)} wages` : ''}${s.spent > 0 ? ` + ${money(s.spent)} emergency parts` : ''}</span></div>
         <div class="sum-hero-side">
           <div><small>EARNED</small><b>${money(s.earned)}</b></div>
           <div><small>CASH IN TILL</small><b>${money(s.cashAfter)}</b></div>
         </div>
       </div>
+      ${(s.story?.newlyCompleted || []).length ? `<div class="summary-story">
+        <span class="summary-story-ico">${icon('book')}</span>
+        <div>
+          <small>STORY MOMENT${s.story.newlyCompleted.length === 1 ? '' : 'S'} UNLOCKED${s.storyCash ? ` · +${money(s.storyCash)}` : ''}</small>
+          ${s.story.newlyCompleted.map((m) => `<p><b>${esc(m.title)}</b> — ${esc(m.completeText)}</p>`).join('')}
+        </div>
+      </div>` : ''}
       <div class="summary-grid">
         ${stats.map(([lab, val, ic]) => `<div class="sum-stat"><span>${icon(ic)}</span><div><small>${lab}</small><b>${val}</b></div></div>`).join('')}
       </div>
@@ -728,12 +750,19 @@ export function storyMarkup() {
   const st = state.story || {};
   const completed = new Set(st.completed || []);
   const chapters = [...new Set(MISSIONS.map((m) => m.chapter))].sort((a, b) => a - b);
-  const currentChapter = Math.max(st.currentChapter || 1, 1);
+  const maxChapter = chapters[chapters.length - 1] || 1;
+  let derivedChapter = 1;
+  for (const ch of chapters) {
+    const allDone = MISSIONS.every((m) => m.chapter !== ch || completed.has(m.id));
+    if (!allDone) break;
+    derivedChapter = ch + 1;
+  }
+  const currentChapter = Math.min(maxChapter, Math.max(st.currentChapter || 1, derivedChapter));
 
   const chapterHTML = chapters.map((ch) => {
     const missions = MISSIONS.filter((m) => m.chapter === ch);
     const chapterDone = missions.every((m) => completed.has(m.id));
-    const isCurrent = ch === currentChapter;
+    const isCurrent = ch === currentChapter && !chapterDone;
     const missionHTML = missions.map((m) => {
       const done = completed.has(m.id);
       const avail = !done && checkUnlocks(m.unlock, state);
@@ -741,7 +770,7 @@ export function storyMarkup() {
       if (done) {
         status = `${icon('check')} Completed`;
         statusCls = 'is-done';
-        body = `<p class="mission-complete">${m.completeText}</p><p class="mission-reward">${rewardLine(m)}</p>`;
+        body = `<p class="mission-start">${m.startText}</p><p class="mission-complete">${m.completeText}</p><p class="mission-reward">${rewardLine(m)}</p>`;
       } else if (avail) {
         status = `${icon('sparkle')} Available`;
         statusCls = 'is-avail';
@@ -770,6 +799,22 @@ export function storyMarkup() {
     </section>`;
   }).join('');
 
+  const servedSpecial = (st.specialCustomersServed || [])
+    .map((id) => STORY_CUSTOMERS.find((c) => c.id === id))
+    .filter(Boolean);
+  const specialHTML = servedSpecial.length ? `<section class="story-special">
+    <div class="chapter-head">
+      <span class="chapter-num">${icon('heart')} Story customers</span>
+      <h2>Regulars with a story</h2>
+    </div>
+    <div class="story-special-list">
+      ${servedSpecial.map((c) => `<article class="special-card">
+        <div class="special-card-top"><b>${esc(c.name)}</b><span>${esc(c.model)}</span></div>
+        <p>${esc(c.story)}</p>
+      </article>`).join('')}
+    </div>
+  </section>` : '';
+
   const doneCount = completed.size;
   return `<div class="modal-layer is-open" id="storyModal">
     <div class="modal-backdrop" data-close="story"></div>
@@ -788,6 +833,7 @@ export function storyMarkup() {
         </div>
         <p class="story-intro">Every repair has a story behind it. These are the moments that shaped ${esc(state.meta.shopName || 'Fixwire')} — the customers, the fixes, and the milestones that turned a wobbly bench into a real repair shop.</p>
         ${chapterHTML}
+        ${specialHTML}
       </div>
     </div>
   </div>`;

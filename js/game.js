@@ -444,7 +444,13 @@ function startRepair(t, faultId) {
     toolsLevel: state.upgrades.tools || 0,
     onFixed: (res) => {
       const info = applyFaultFix(t, faultId, res);
-      if (!info) return { remaining: 0, allFixed: true };
+      if (!info) {
+        return {
+          remaining: t.faults.filter((f) => !f.fixed).length,
+          allFixed: t.faults.every((f) => f.fixed),
+          boughtPart: null, def: FAULTS[faultId],
+        };
+      }
       saveState(); renderAll();
       if (info.boughtPart) toast(`${PARTS[info.boughtPart.part].name} bought at cost for ${money(info.boughtPart.price)}.`, 'info', 'cart');
       return info;

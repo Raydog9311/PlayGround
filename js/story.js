@@ -308,20 +308,31 @@ export function processStory(state) {
   const st = state.story || {};
   const newlyCompleted = [];
   const rewards = []; // { kind:'cash', amount } | { kind:'part', part, n }
+  st.completed = st.completed || [];
 
   for (const m of MISSIONS) {
-    if ((st.completed || []).includes(m.id)) continue;
+    if (st.completed.includes(m.id)) continue;
     if (!checkUnlocks(m.unlock, state)) continue;
-    st.completed = (st.completed || []);
     st.completed.push(m.id);
     newlyCompleted.push(m);
     if (m.reward.cash) rewards.push({ kind: 'cash', amount: m.reward.cash });
     for (const [partId, n] of Object.entries(m.reward.parts || {})) {
       rewards.push({ kind: 'part', part: partId, n });
     }
-    const chapterDone = MISSIONS.every((mm) => mm.chapter !== m.chapter || (st.completed || []).includes(mm.id));
-    if (chapterDone && (st.currentChapter || 1) < m.chapter) st.currentChapter = m.chapter;
   }
+
+  // Advance the chapter marker past every fully completed chapter. This is
+  // derived from completed missions, so saves that were stuck on chapter 1
+  // also catch up the next time story progress is processed.
+  const chapters = [...new Set(MISSIONS.map((m) => m.chapter))].sort((a, b) => a - b);
+  const maxChapter = chapters[chapters.length - 1] || 1;
+  let current = 1;
+  for (const ch of chapters) {
+    const allDone = MISSIONS.every((m) => m.chapter !== ch || st.completed.includes(m.id));
+    if (!allDone) break;
+    current = ch + 1;
+  }
+  st.currentChapter = Math.min(current, maxChapter);
   return { newlyCompleted, rewards };
 }
 
@@ -341,7 +352,15 @@ export function completedMissions(state) {
 
 export function currentChapterName(state) {
   const st = state.story || {};
-  const ch = st.currentChapter || 1;
+  const completed = new Set(st.completed || []);
+  const chapters = [...new Set(MISSIONS.map((m) => m.chapter))].sort((a, b) => a - b);
+  let ch = 1;
+  for (const id of chapters) {
+    const allDone = MISSIONS.every((m) => m.chapter !== id || completed.has(m.id));
+    if (!allDone) break;
+    ch = id + 1;
+  }
+  ch = Math.min(ch, chapters[chapters.length - 1] || 1);
   const m = MISSIONS.find((mm) => mm.chapter === ch);
   return m ? m.chapterName : `Chapter ${ch}`;
 }
