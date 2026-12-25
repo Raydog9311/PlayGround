@@ -391,8 +391,8 @@ export const IDLE_LINES = [
 ];
 
 export const DELIVERY_LINES = {
-  3: ['Honestly? It works better than the day I bought it!', 'You’re a wizard. I’m telling everyone about this place.', 'It’s flawless! Thank you so much.'],
-  2: ['Looks good and runs great — thanks!', 'Back in business. Appreciate the quick turnaround.', 'Solid work! I’ll be back with my other appliances.'],
+  3: ['Honestly? It works better than the day I bought it!', 'You’re a wizard. I’m telling everyone about this place.', 'It’s flawless! I can’t believe it.'],
+  2: ['Looks good and runs great!', 'Back in business. Appreciate the quick turnaround.', 'Solid work! I’ll be back with my other appliances.'],
   1: ['It works… mostly. I appreciate the hustle.', 'Well, it turns on again. That’s a win, I guess.', 'It’s alive! A little rough around the edges, but alive.'],
 };
 

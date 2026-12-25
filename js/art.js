@@ -106,8 +106,9 @@ export function logoMark(size = 42) {
 /* ------------------------------------------------------------------ */
 /* Small device thumbnails for tickets                                 */
 /* ------------------------------------------------------------------ */
-export function deviceThumb(type) {
+export function deviceThumb(type, model = '') {
   const a = DEVICES[type]?.accent || '#ffc55c';
+  const mk = String(model || '').toLowerCase();
   const shapes = {
     phone: `<rect x="16" y="5" width="16" height="38" rx="5" fill="#1b1820" stroke="#5a5365"/><rect x="19" y="8" width="10" height="32" rx="3" fill="${a}"/><rect x="21" y="23" width="6" height="1.6" rx=".8" fill="#1b1820" opacity=".55"/>`,
     laptop: `<rect x="9" y="8" width="30" height="21" rx="2.5" fill="#1b1820" stroke="#5a5365"/><rect x="12" y="11" width="24" height="15" rx="1.5" fill="${a}"/><path d="M5 33h38l-3 7H8z" fill="#2c2834" stroke="#5a5365" stroke-linejoin="round"/><path d="M19 35.5h10" stroke="#8f889e" stroke-width="2" stroke-linecap="round"/>`,
@@ -124,7 +125,34 @@ export function deviceThumb(type) {
     game_console: `<rect x="5" y="15" width="38" height="20" rx="9" fill="#24202b" stroke="#5a5365"/><rect x="8" y="15" width="11" height="20" rx="7" fill="${a}"/><rect x="29" y="15" width="11" height="20" rx="7" fill="#ff8b7b"/><rect x="17" y="18" width="14" height="14" rx="2" fill="#0f1020" stroke="#5a5365"/><circle cx="13.5" cy="25" r="2.3" fill="#1b1820"/><circle cx="34.5" cy="25" r="2.3" fill="#1b1820"/>`,
     major_appliance: `<rect x="11" y="6" width="26" height="38" rx="4" fill="#1c2026" stroke="#5a6572"/><path d="M11 19h26" stroke="#5a6572" stroke-width="1.6"/><rect x="31" y="11" width="2.5" height="5" rx="1" fill="${a}"/><rect x="31" y="23" width="2.5" height="8" rx="1" fill="${a}"/>`,
   };
-  return `<svg viewBox="0 0 48 48" class="thumb-svg" aria-hidden="true">${shapes[type] || shapes.phone}</svg>`;
+  const modelShapes = {
+    small_appliance: {
+      kettle: `<path d="M13 17h22l-2 21H15z" fill="#e7e2da" stroke="#8a8378"/><path d="M35 20h6v10h-6" fill="none" stroke="#8a8378" stroke-width="3"/><path d="M12 20l-5 4 5 4" fill="none" stroke="#8a8378" stroke-width="2.5"/><rect x="17" y="12" width="14" height="5" rx="2" fill="#5a5348"/><rect x="13" y="38" width="22" height="4" rx="2" fill="#5a5348"/><rect x="21" y="23" width="6" height="9" rx="1.5" fill="${a}" opacity=".75"/>`,
+      'desk fan': `<circle cx="24" cy="19" r="13" fill="#e7e2da" stroke="#8a8378" stroke-width="2"/><circle cx="24" cy="19" r="4" fill="${a}"/><path d="M24 19l-7-6M24 19l8-4M24 19l-2 9" stroke="#8a8378" stroke-width="3" stroke-linecap="round"/><rect x="21" y="32" width="6" height="8" fill="#5a5348"/><rect x="14" y="40" width="20" height="4" rx="2" fill="#5a5348"/>`,
+      'hair dryer': `<rect x="8" y="14" width="26" height="12" rx="6" fill="#e7e2da" stroke="#8a8378"/><path d="M34 17l6 1v4l-6 1z" fill="#5a5348"/><path d="M17 26l2 14h9l1-14" fill="#8a8378"/><rect x="19" y="38" width="11" height="4" rx="2" fill="#2d2d2d"/><circle cx="14" cy="20" r="2.5" fill="${a}"/>`,
+      blender: `<rect x="14" y="30" width="20" height="13" rx="4" fill="#5a5348"/><path d="M16 12h16l-2 18H18z" fill="#dfe7e8" stroke="#8a8378"/><rect x="15" y="9" width="18" height="4" rx="2" fill="#2d2d2d"/><path d="M32 17h3v11h-3" fill="none" stroke="#8a8378" stroke-width="3"/><circle cx="24" cy="35" r="2.5" fill="${a}"/>`,
+    },
+    kitchen_appliance: {
+      microwave: shapes.kitchen_appliance,
+      'rice cooker': `<path d="M9 20c0-4 4-6 15-6s15 2 15 6v16c0 3-5 5-15 5s-15-2-15-5z" fill="#eef2f5" stroke="#5a6572"/><rect x="11" y="14" width="26" height="6" rx="3" fill="#c7d0d8" stroke="#5a6572"/><circle cx="24" cy="30" r="4" fill="${a}"/><rect x="30" y="26" width="4" height="3" rx="1" fill="#2d343a"/>`,
+      'coffee maker': `<rect x="9" y="37" width="30" height="7" rx="2" fill="#2d343a"/><rect x="28" y="9" width="9" height="28" rx="3" fill="#3b4148"/><rect x="11" y="9" width="24" height="8" rx="3" fill="#3b4148"/><path d="M15 20h12l2 17H13z" fill="#cfe6ee" opacity=".7" stroke="#5a6572"/><rect x="21" y="27" width="8" height="5" rx="1" fill="${a}"/>`,
+      'slow cooker': `<path d="M8 22c0-4 6-7 16-7s16 3 16 7v14c0 4-7 6-16 6s-16-2-16-6z" fill="#eef2f5" stroke="#5a6572"/><rect x="10" y="14" width="28" height="7" rx="3.5" fill="#c7d0d8" stroke="#5a6572"/><rect x="5" y="25" width="5" height="10" rx="2" fill="#2d343a"/><rect x="38" y="25" width="5" height="10" rx="2" fill="#2d343a"/><circle cx="24" cy="30" r="3" fill="${a}"/>`,
+    },
+    power_tool: {
+      'cordless drill': shapes.power_tool,
+      'orbital sander': `<rect x="7" y="30" width="34" height="9" rx="3" fill="#2d2d2d" stroke="#5a5365"/><path d="M9 37h30" stroke="${a}" stroke-width="3"/><path d="M17 30V16c0-3 2-5 5-5h7c3 0 5 2 5 6v13" fill="#3a3f48" stroke="#5a5365"/><rect x="20" y="20" width="9" height="5" rx="2" fill="${a}"/>`,
+      'circular saw': `<path d="M12 28a16 16 0 0 1 32 0v2H12z" fill="#3a3f48" stroke="#5a5365"/><circle cx="28" cy="30" r="10" fill="#c7cfda" stroke="#5a5365" stroke-width="2"/><circle cx="28" cy="30" r="3" fill="#2d2d2d"/><rect x="16" y="10" width="12" height="8" rx="3" fill="${a}"/><path d="M8 39h36v3H8z" fill="#2d2d2d"/>`,
+      'angle grinder': `<rect x="7" y="18" width="22" height="12" rx="5" fill="#3a3f48" stroke="#5a5365"/><path d="M15 30v7" stroke="#5a5365" stroke-width="4"/><circle cx="33" cy="24" r="11" fill="#3a3f48" stroke="#5a5365"/><path d="M23 24a10 10 0 0 1 18 0z" fill="#c7cfda" stroke="#5a5365"/><circle cx="26" cy="13" r="2.5" fill="${a}"/>`,
+    },
+    major_appliance: {
+      fridge: shapes.major_appliance,
+      'washing machine': `<rect x="9" y="6" width="30" height="38" rx="4" fill="#1c2026" stroke="#5a6572"/><rect x="12" y="9" width="24" height="7" rx="2" fill="#2d343a"/><circle cx="24" cy="28" r="11" fill="#13171c" stroke="${a}" stroke-width="2"/><circle cx="24" cy="28" r="6" fill="#2b3a42"/>`,
+      dryer: `<rect x="9" y="6" width="30" height="38" rx="4" fill="#20252c" stroke="#5a6572"/><rect x="12" y="9" width="24" height="7" rx="2" fill="#2d343a"/><circle cx="24" cy="29" r="10" fill="#151a1f" stroke="${a}" stroke-width="2"/><path d="M15 24h18M15 29h18" stroke="#5a6572" stroke-width="1.5"/>`,
+      dishwasher: `<rect x="8" y="7" width="32" height="37" rx="4" fill="#e6ebef" stroke="#5a6572"/><rect x="10" y="10" width="28" height="7" rx="2" fill="#2d343a"/><rect x="15" y="22" width="18" height="4" rx="2" fill="#5a6572"/><rect x="12" y="31" width="24" height="5" rx="2" fill="${a}" opacity=".65"/>`,
+    },
+  };
+  const shape = modelShapes[type]?.[mk] || shapes[type] || shapes.phone;
+  return `<svg viewBox="0 0 48 48" class="thumb-svg" aria-hidden="true">${shape}</svg>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -802,7 +830,13 @@ function majorApplianceArt(has, p) {
 export function deviceArt(type, activeFaults = [], opts = {}) {
   const p = nid('d');
   const has = (id) => activeFaults.includes(id);
-  const base = (ART[type] || phoneArt)(has, p);
+  const mk = String(opts.model || '').toLowerCase();
+  let base;
+  if (type === 'small_appliance') base = smallApplianceArt(has, p, mk);
+  else if (type === 'kitchen_appliance') base = kitchenApplianceArt(has, p, mk);
+  else if (type === 'power_tool') base = powerToolArt(has, p, mk);
+  else if (type === 'major_appliance') base = majorApplianceArt(has, p, mk);
+  else base = (ART[type] || phoneArt)(has, p, mk);
   const ready = activeFaults.length === 0;
   let badges = '';
   const pts = HOTSPOTS[type] || {};
@@ -819,7 +853,7 @@ export function deviceArt(type, activeFaults = [], opts = {}) {
       <text x="0" y="5.4" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="16" font-weight="800" fill="#18110c">!</text>
     </g>`;
   }
-  return `<svg class="device-svg ${ready ? 'is-ready' : ''}" viewBox="0 0 360 280" role="img" aria-label="${DEVICES[type]?.name || 'Device'}">${base}${ready ? readySparkles() : ''}${badges}</svg>`;
+  return `<svg class="device-svg ${ready ? 'is-ready' : ''}" viewBox="0 0 360 280" role="img" aria-label="${opts.model || DEVICES[type]?.name || 'Device'}">${base}${ready ? readySparkles() : ''}${badges}</svg>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -833,8 +867,12 @@ const HAIR_FEMALE = ['#d4a373', '#8d6e63', '#4e342e', '#6d4c41', '#263238'];
 const CLOTHES = ['#ff8a3c', '#5fe3c4', '#ffd166', '#a9b4ff', '#ff7b6e', '#b5a5ff', '#ffc55c', '#8fd3ff'];
 const SEXES = { any: 0, male: 1, female: 2 };
 
-function randColor(seed, arr) {
-  return arr[Math.abs(hashStr(String(seed))) % arr.length];
+function customerLook(seed) {
+  const numeric = Number(seed);
+  const base = (Number.isFinite(numeric) && numeric ? numeric : hashStr(String(seed ?? 'x')));
+  const r = makeRng(base + 77);
+  const pickColor = (arr) => arr[Math.floor(r() * arr.length)];
+  return { skin: pickColor(SKINS), hair: pickColor(HAIRS), shirt: pickColor(SHIRTS) };
 }
 
 function face(sx, sy, state, gender) {
@@ -863,9 +901,8 @@ function face(sx, sy, state, gender) {
   return `<g transform="translate(${sx - 22} ${sy - 26})">${leftEye}${rightEye}${mouth}${brows}${blush}</g>`;
 }
 
-function hair(sx, sy, gender, seed) {
+function hair(sx, sy, gender, seed, color) {
   const isMale = gender === 'male' || (gender === 'any' && Math.abs(hashStr(seed + 'g')) % 2 === 0);
-  const color = randColor(seed, isMale ? HAIR_MALE : HAIR_FEMALE);
   if (isMale) {
     // short hair
     return `<path d="M${sx - 18} ${sy - 24}Q${sx - 6} ${sy - 34} ${sx + 6} ${sy - 24}T${sx + 18} ${sy - 24}L${sx + 18} ${sy - 10}Q${sx + 12} ${sy - 6} ${sx} ${sy - 4}Q${sx - 12} ${sy - 6} ${sx - 18} ${sy - 10}Z" fill="${color}"/><path d="M${sx - 16} ${sy - 20}L${sx - 16} ${sy - 10}M${sx} ${sy - 28}L${sx} ${sy - 12}M${sx + 16} ${sy - 20}L${sx + 16} ${sy - 10}" stroke="${color}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
@@ -876,15 +913,16 @@ function hair(sx, sy, gender, seed) {
 
 export function customerArt(seed, gender = 'any', state = 'waiting', deviceLabel = '') {
   const cx = 110, cy = 150; // center of customer in viewBox
-  const skin = randColor(seed, SKIN);
-  const clothes = randColor(seed + 'c', CLOTHES);
+  const look = customerLook(seed);
+  const skin = look.skin;
+  const clothes = look.shirt;
+  const hairColor = look.hair;
   const g = SEXES[gender] || 0;
   const isMale = gender === 'male' || (gender === 'any' && Math.abs(hashStr(seed + 'g')) % 2 === 0);
   const allFixed = state === 'happy';
   const impatient = state === 'impatient';
   const worried = state === 'worried';
 
-  const say = state === 'happy' ? 'Thank you so much!' : state === 'impatient' ? 'Is it done yet…?' : state === 'worried' ? 'I really need this back.' : 'Hope you can fix it!';
   const gradId = `cus-shade-${nid('g')}`;
 
   return `
@@ -930,21 +968,12 @@ export function customerArt(seed, gender = 'any', state = 'waiting', deviceLabel
       <!-- head -->
       <circle cx="${cx}" cy="92" r="26" fill="${skin}"/>
       <circle cx="${cx}" cy="92" r="26" fill="none" stroke="#5d4037" stroke-width="2" opacity=".5"/>
-      ${hair(cx, 70, gender, seed)}
+      ${hair(cx, 70, gender, seed, hairColor)}
       ${face(cx, 86, state, gender)}
       <!-- ears -->
       <circle cx="${cx - 28}" cy="92" r="5" fill="${skin}"/><circle cx="${cx + 28}" cy="92" r="5" fill="${skin}"/>
       ${!isMale ? `<path d="M${cx + 24} 96L${cx + 30} 100" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/>` : ''}
-      <!-- speech bubble -->
-      <g class="speech-bubble" style="opacity:${state === 'waiting' || state === 'happy' ? 1 : .85}">
-        <path d="M40 62Q30 62 30 72L30 102Q30 112 40 112L100 112Q110 112 110 102L110 72Q110 62 100 62Z" fill="#fff" stroke="#8a6d3b" stroke-width="2"/>
-        <path d="M46 70L56 64L62 72" fill="#fff" stroke="#8a6d3b" stroke-width="2"/>
-        <text x="70" y="82" font-family="'DM Sans', sans-serif" font-size="10" font-weight="700" fill="#3a2a1d" text-anchor="middle">${escText(say)}</text>
-      </g>
       <g class="customer-blush" opacity=".5"></g>
     </svg>`;
 }
 
-function escText(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
