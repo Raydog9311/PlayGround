@@ -37,6 +37,18 @@ export const PARTS = {
     name: 'Water valve', price: 20, short: 'Valve', tone: '#5fe3c4',
     desc: 'Solenoid valves for washing machines and dishwashers.',
   },
+  psu: {
+    name: 'Power supply', price: 42, short: 'PSU', tone: '#ff5e5e',
+    desc: 'Desktop PSU units — dead capacitors and fried rails need a full swap.',
+  },
+  cooling: {
+    name: 'CPU cooling kit', price: 16, short: 'Cooling', tone: '#8fd3ff',
+    desc: 'Heatsinks, fans and thermal paste to stop processors overheating.',
+  },
+  disc: {
+    name: 'Disc drive', price: 30, short: 'Drive', tone: '#b5a5ff',
+    desc: 'Optical drive mechanisms and lasers for consoles and PC drives.',
+  },
 };
 
 export const FAULTS = {
