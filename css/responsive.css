@@ -68,8 +68,8 @@
   .brand-text span { display: none; }
   .brand-mark { width: 38px; height: 38px; }
   .brand-text strong { font-size: 21px; }
-  .btn-shop .btn-txt { display: none; }
-  .btn-shop { padding: 10px; }
+  .btn-shop .btn-txt, #btnStaff .btn-txt, #btnStory .btn-txt { display: none; }
+  .btn-shop, #btnStaff, #btnStory { padding: 10px; }
   .hud { flex-wrap: wrap; row-gap: 8px; padding: 8px 11px; }
   .clock-track { width: 118px; }
   .hud-rep { width: 100%; padding-top: 6px; border-top: 1px solid var(--line); }
@@ -146,13 +146,28 @@
 
 @media (max-width: 720px) {
   .staff-modal { width: 100%; }
+  .staff-scroll { padding: 12px 14px 16px; }
   .staff-card, .offer-card { flex-direction: column; align-items: flex-start; gap: 9px; }
+  .offer-left { width: 100%; align-items: flex-start; }
   .offer-right { flex-direction: row; width: 100%; justify-content: space-between; align-items: center; }
   .offer-cost { order: 2; }
+  .staff-card .btn { width: 100%; justify-content: center; }
   .create-top { flex-direction: column; align-items: stretch; gap: 12px; }
   .create-avatar-preview { width: 84px; height: 84px; border-radius: 18px; align-self: center; }
   .create-avatar-preview .avatar { width: 64px; height: 64px; }
   .create-bgs { grid-template-columns: 1fr; }
   .create-actions .btn { width: 100%; justify-content: center; }
   .field input { font-size: 16px; }
+}
+
+@media (max-width: 720px) {
+  .finale-modal { padding: 20px 18px 18px; }
+  .finale-modal h2 { font-size: 27px; }
+  .finale-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 14px 0 12px; }
+  .finale-badge { width: 60px; height: 60px; border-radius: 18px; margin-top: 10px; }
+  .finale-badge .ico { width: 28px; height: 28px; }
+  .story-modal { width: 100%; }
+  .story-scroll { padding: 14px 16px 16px; }
+  .story-chapter { margin: 0 12px; }
+  .mission { padding: 10px 12px; }
 }

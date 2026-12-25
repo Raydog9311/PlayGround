@@ -1,13 +1,16 @@
 // FIXWIRE — game state, ticket generation, economy
 import {
   DEVICES, FAULTS, PARTS, UPGRADES, RANKS, CUSTOMERS, BACKGROUNDS, GENDERS,
-  STAFF_ROLES, STAFF_NAMES, makeJobOffer, JOB_LISTING_FEE,
+  STAFF_ROLES, makeJobOffer,
   GOAL_TARGET, GOAL_BONUS, DIAG_FEE, DAY_LENGTH, START_CASH, START_REP, START_PARTS,
 } from './data.js';
 import { hashStr } from './art.js';
+import {
+  checkUnlocks, customerStoryFor, processStory, STORY_VERSION,
+} from './story.js';
 
 export const SAVE_KEY = 'fixwire_save_v2';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const money = (n) => {
@@ -56,9 +59,20 @@ export function newGameState() {
     closing: false, dayOver: false, lastSummary: null,
     settings: { sound: true },
     meta: {
-      greeted: false, created: false,
+      greeted: false, created: false, ownerCelebrated: false,
       playerName: 'Rookie', shopName: 'Fixwire',
       background: 'tinkerer', avatarSeed: 'Fix', gender: 'any',
+    },
+    story: {
+      version: STORY_VERSION,
+      unlocked: [], completed: [], seen: [],
+      currentChapter: 1,
+      partsBoughtTotal: 0,
+      devicesFixed: [],
+      customersServed: 0,
+      peakDayFixed: 0,
+      closedClean: false,
+      specialCustomersServed: [],
     },
     staff: [],
     jobOffers: [],
@@ -82,6 +96,7 @@ export function loadState() {
       today: { ...base.today, ...(s.today || {}) },
       settings: { ...base.settings, ...(s.settings || {}) },
       meta: { ...base.meta, ...(s.meta || {}) },
+      story: { ...base.story, ...(s.story || {}) },
     };
     st.queue = st.queue.filter((t) => t && Array.isArray(t.faults) && DEVICES[t.device]);
     for (const t of st.queue) {
@@ -89,6 +104,12 @@ export function loadState() {
       t.patience = Number.isFinite(t.patience) ? t.patience : t.patienceMax;
       if (t.patience <= 0) t.patience = 1;
     }
+    st.staff = (Array.isArray(st.staff) ? st.staff : [])
+      .filter((s) => s && STAFF_ROLES[s.roleId])
+      .map((s) => ({ ...s, skill: STAFF_ROLES[s.roleId].skill }));
+    st.jobOffers = (Array.isArray(st.jobOffers) ? st.jobOffers : [])
+      .filter((o) => o && o.available !== false && STAFF_ROLES[o.roleId]);
+    st.nextOfferId = Number.isFinite(Number(st.nextOfferId)) ? Number(st.nextOfferId) : 1001;
     if (!st.queue.some((t) => t.id === st.activeId)) st.activeId = null;
     if (!st.dayOver && !st.closing && !st.activeId && st.queue.length) st.activeId = st.queue[0].id;
     if (st.dayOver && !st.lastSummary) st.dayOver = false;
@@ -134,8 +155,7 @@ export function rankInfo(total) {
 }
 
 export function seatCount() {
-  const staffSeats = (state.staff || []).reduce((sum, s) => sum + (STAFF_ROLES[s.roleId]?.seats || 0), 0);
-  return 1 + (state.upgrades.counter || 0) + staffSeats;
+  return 1 + (state.upgrades.counter || 0) + staffSeatBonus();
 }
 export function getActive() {
   if (!state || !state.activeId) return null;
@@ -219,6 +239,7 @@ export function makeTicket(overrides = {}) {
   return {
     id: `t-${seq}`, no: String(seq), seq, device: deviceId, model,
     customer: { name: customerName, seed }, quote,
+    story: customerStoryFor(deviceId),
     faults: faultIds.map((id) => ({ id, fixed: false, quality: 0 })),
     revealed: false, patience: patienceMax, patienceMax,
   };
@@ -228,10 +249,8 @@ export function seedDayStart() {
   const firstEver = state.day === 1 && state.totalFixed === 0 && state.nextSeq === 1042 && state.queue.length === 0;
   if (firstEver) {
     state.queue.push(makeTicket({ device: 'small_appliance', model: 'Toaster', customerName: 'Maya Chen', faultIds: ['burnt_fuse', 'frayed_cord'], patience: 270, quoteIdx: 0 }));
-    state.queue.push(makeTicket({ device: 'power_tool', model: 'Cordless Drill', customerName: 'Theo Park', faultIds: ['worn_brushes', 'bad_switch'], patience: 250, quoteIdx: 0 }));
     state.nextArrival = 15;
   } else {
-    state.queue.push(makeTicket());
     state.queue.push(makeTicket());
     state.nextArrival = 15 + Math.random() * 6;
   }
@@ -313,6 +332,17 @@ export function applyDelivery(ticket) {
   state.totalTips += nums.tip;
   state.reputation = clamp(state.reputation + nums.repDelta, 1, 5);
   const rankAfter = rankInfo(state.totalFixed).index;
+  // Story tracking
+  const st = state.story || {};
+  st.devicesFixed = (st.devicesFixed || []);
+  if (!st.devicesFixed.includes(ticket.device)) st.devicesFixed.push(ticket.device);
+  st.customersServed = (st.customersServed || 0) + 1;
+  st.peakDayFixed = Math.max(st.peakDayFixed || 0, state.today.fixed);
+  const storyResult = processStory(state);
+  for (const r of storyResult.rewards) {
+    if (r.kind === 'cash') { state.cash += r.amount; state.totalEarned += r.amount; }
+    else if (r.kind === 'part') { state.parts[r.part] = (state.parts[r.part] || 0) + r.n; }
+  }
   state.queue = state.queue.filter((t) => t.id !== ticket.id);
   state.activeId = null;
   if (!state.closing) {
@@ -323,8 +353,11 @@ export function applyDelivery(ticket) {
     }
   }
   return {
-    ...nums, rankBefore, rankAfter, rankUp: rankAfter > rankBefore, rankName: RANKS[rankAfter].name,
+    ...nums, rankBefore, rankAfter, rankUp: rankAfter > rankBefore,
+    topRankReached: rankBefore < RANKS.length - 1 && rankAfter >= RANKS.length - 1,
+    rankName: RANKS[rankAfter].name,
     repBefore, repAfter: state.reputation, cashAfter: state.cash,
+    story: { newlyCompleted: storyResult.newlyCompleted },
   };
 }
 
@@ -333,6 +366,8 @@ export function buyPart(partId) {
   if (!info || state.cash < info.price) return false;
   state.cash -= info.price;
   state.parts[partId] = (state.parts[partId] || 0) + 1;
+  const st = state.story || {};
+  st.partsBoughtTotal = (st.partsBoughtTotal || 0) + 1;
   return true;
 }
 
@@ -359,19 +394,43 @@ export function buyUpgrade(key) {
 /* Staff & job offers                                                 */
 /* ------------------------------------------------------------------ */
 export function staffWagesTotal() {
-  return (state.staff || []).reduce((sum, s) => sum + STAFF_ROLES[s.roleId].wage, 0);
+  return (state.staff || []).reduce((sum, s) => sum + (STAFF_ROLES[s.roleId]?.wage || 0), 0);
 }
 
 export function staffSeatBonus() {
   return (state.staff || []).reduce((sum, s) => sum + (STAFF_ROLES[s.roleId]?.seats || 0), 0);
 }
 
+export function staffOutputTotal() {
+  return (state.staff || []).reduce((acc, s) => {
+    const out = STAFF_ROLES[s.roleId]?.output;
+    if (!out) return acc;
+    acc.jobs += out.jobs;
+    acc.revenue += out.revenue;
+    return acc;
+  }, { jobs: 0, revenue: 0 });
+}
+
+// Staff only get through overflow jobs while the shop is actually busy:
+// output scales with how many items you fixed today and maxes out at the daily goal.
+export function staffOutputFor(fixed = 0) {
+  const full = staffOutputTotal();
+  const factor = clamp((fixed || 0) / GOAL_TARGET, 0, 1);
+  const revenue = Math.round(full.revenue * factor);
+  const jobs = revenue > 0 ? Math.min(full.jobs, Math.max(1, Math.ceil(full.jobs * factor))) : 0;
+  return { jobs, revenue, fullJobs: full.jobs, fullRevenue: full.revenue };
+}
+
 export function generateJobOffers(count = 3) {
-  const seedBase = state.day * 1000 + state.nextOfferId;
+  const usedNames = new Set((state.staff || []).map((s) => s.name));
   const offers = [];
-  for (let i = 0; i < count; i++) {
-    const offer = makeJobOffer(seedBase + i);
-    offer.id = 'offer-' + (state.nextOfferId + i);
+  let attempts = 0;
+  while (offers.length < count && attempts < count * 12) {
+    const offer = makeJobOffer(state.day * 1000 + state.nextOfferId * 13 + attempts * 101);
+    attempts += 1;
+    if (usedNames.has(offer.name)) continue;
+    usedNames.add(offer.name);
+    offer.id = 'offer-' + state.nextOfferId;
     state.nextOfferId += 1;
     offers.push(offer);
   }
@@ -380,11 +439,13 @@ export function generateJobOffers(count = 3) {
 }
 
 export function hireStaff(offerId) {
-  const offer = state.jobOffers.find((o) => o.id === offerId && o.available);
+  const offer = (state.jobOffers || []).find((o) => o.id === offerId && o.available);
   if (!offer) return null;
   const role = STAFF_ROLES[offer.roleId];
+  if (!role) return null;
   if (state.cash < role.cost) return { ok: false, reason: 'cash' };
   state.cash -= role.cost;
+  if (!Array.isArray(state.staff)) state.staff = [];
   state.staff.push({
     id: 'staff-' + Date.now() + Math.floor(Math.random() * 1000),
     name: offer.name,
@@ -419,13 +480,19 @@ export function endDayState() {
   const t = state.today;
   const rent = 30 + state.day * 5;
   const wages = staffWagesTotal();
+  const staffOutput = staffOutputFor(t.fixed);
   const rolled = state.queue.length;
-  const earnedBeforeRent = t.invoice + t.tips + t.bonus;
+  const earnedBeforeRent = t.invoice + t.tips + t.bonus + staffOutput.revenue;
   const cashBefore = state.cash;
+  state.cash += staffOutput.revenue;
+  state.totalEarned += staffOutput.revenue;
   state.cash -= rent + wages;
+  // Story: a clean close (no walk-outs) unlocks the Quiet Day mission.
+  const st = state.story || {};
+  st.closedClean = t.lost === 0;
   const summary = {
     day: state.day, fixed: t.fixed, perfect: t.perfect, lost: t.lost, rolled,
-    invoice: t.invoice, tips: t.tips, bonus: t.bonus, spent: t.spent, rent, wages,
+    invoice: t.invoice, tips: t.tips, bonus: t.bonus, spent: t.spent, rent, wages, staffOutput,
     earned: earnedBeforeRent, net: earnedBeforeRent - rent - wages,
     cashBefore, cashAfter: state.cash,
     repStart: t.repStart, repEnd: state.reputation,
@@ -443,9 +510,20 @@ export function advanceDayState() {
   state.closing = false;
   state.dayOver = false;
   state.lastSummary = null;
-  state.queue = [];
+  // Unfinished tickets from yesterday carry over with a fresh patience timer.
+  const carry = (state.queue || []).map((t) => ({
+    ...t,
+    patienceMax: Number(t.patienceMax) || 180,
+    patience: Number(t.patienceMax) || 180,
+  }));
+  state.queue = carry;
   state.activeId = null;
   state.today = freshToday();
-  seedDayStart();
+  if (carry.length) {
+    state.activeId = carry[0].id;
+    state.nextArrival = 15 + Math.random() * 6;
+  } else {
+    seedDayStart();
+  }
   generateJobOffers();
 }

@@ -280,16 +280,24 @@
 .staff-role { font-size: 10.5px; font-weight: 700; color: var(--mint); text-transform: uppercase; letter-spacing: .4px; }
 .staff-wage { font-size: 11.5px; color: #e8d6c2; margin-top: 2px; }
 .staff-wage .ico { width: 12px; height: 12px; }
-.staff-seats { font-size: 10px; color: #a9927c; margin-top: 2px; }
+.staff-seats { font-size: 10px; color: #a9927c; margin-top: 2px; line-height: 1.45; }
 .staff-seats .ico { width: 11px; height: 11px; }
+.staff-seats i { font-style: normal; opacity: .55; margin: 0 2px; }
+.offer-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
 .offer-info { flex: 1; min-width: 0; }
 .offer-name { display: flex; align-items: baseline; gap: 7px; font-size: 13px; font-weight: 800; color: #fff2e1; }
 .offer-role { font-size: 10px; font-weight: 700; color: var(--orange-2); text-transform: uppercase; letter-spacing: .4px; }
 .offer-desc { font-size: 11px; color: #b8a28c; margin-top: 3px; line-height: 1.4; }
+.offer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 5px; font-size: 10px; font-weight: 700; color: #d0b99f; }
+.offer-meta span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.offer-meta .ico { width: 11px; height: 11px; color: var(--orange-2); }
 .offer-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex: none; }
 .offer-cost { font-family: var(--display); font-weight: 800; font-size: 13px; color: #ffd166; }
 .offer-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
-.staff-wages-note { font-size: 11px; color: #a9927c; padding-top: 4px; border-top: 1px solid rgba(80, 58, 42, .4); }
+.offer-note { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: #8f7b68; }
+.offer-note .ico { width: 12px; height: 12px; }
+.staff-wages-note { font-size: 11px; line-height: 1.5; color: #a9927c; padding-top: 4px; border-top: 1px solid rgba(80, 58, 42, .4); }
+.staff-wages-note b { color: #f0d9bd; }
 .empty-note { grid-column: 1 / -1; padding: 14px; text-align: center; color: #8d7a68; font-size: 12px; border: 1px dashed #4a3828; border-radius: 12px; background: #251c14; }
 
 .btn-soft.btn-sm, .btn-ghost.btn-sm, .btn-primary.btn-sm { padding: 6px 10px; font-size: 12px; }
@@ -359,3 +367,61 @@
 .gender-btn.is-active { border-color: var(--orange); background: linear-gradient(180deg, #3a2a1c, #2b2017); }
 .gender-btn strong { font-size: 14px; color: #fff2e1; }
 .gender-btn span { font-size: 10.5px; color: #b8a28c; line-height: 1.35; }
+
+/* ---------- Story book ---------- */
+.story-modal { width: min(700px, 100%); }
+.story-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.story-progress { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #1b1410; border: 1px solid #443327; }
+.story-progress span { font-family: var(--mono); font-weight: 700; font-size: 11px; letter-spacing: .6px; color: #c9b49d; flex: none; }
+.story-progress .progress-track { flex: 1; min-width: 0; height: 8px; background: #2a1f17; border-radius: 4px; overflow: hidden; border: 1px solid #443327; }
+.story-progress .progress-track i { display: block; height: 100%; background: linear-gradient(90deg, #ffd28a, #ff8a3c); border-radius: 4px; }
+.story-intro { margin: 0 20px 2px; font-size: 13px; line-height: 1.55; color: #c9b49d; max-width: 60ch; }
+.story-chapter { margin: 0 20px; }
+.chapter-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.chapter-head .chapter-num { font-family: var(--mono); font-weight: 700; font-size: 11px; letter-spacing: 1px; color: #ffd28a; }
+.chapter-head h2 { font-family: var(--display); font-weight: 800; font-size: 20px; color: #fff3e2; margin: 0; letter-spacing: -.01em; }
+.chapter-head .chapter-done { font-family: var(--mono); font-weight: 700; font-size: 9px; letter-spacing: .6px; color: #8fd3ff; text-transform: uppercase; }
+.mission-list { display: flex; flex-direction: column; gap: 10px; }
+.mission { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(180deg, #251c14, #1e1611); border: 1px solid #3f3024; }
+.mission.is-current { border-color: var(--orange); background: linear-gradient(180deg, #33241c, #261b13); }
+.mission.is-done { opacity: .95; border-color: #4a6b5a; background: linear-gradient(180deg, #1b261f, #161e19); }
+.mission.is-locked { opacity: .65; filter: saturate(.7); }
+.mission-head { display: flex; align-items: baseline; gap: 8px; flex: none; margin-bottom: 6px; }
+.mission-status { font-family: var(--mono); font-weight: 700; font-size: 9px; letter-spacing: .6px; color: #a9927c; }
+.mission.is-avail .mission-status { color: var(--mint); }
+.mission.is-done .mission-status { color: #8fd3ff; }
+.mission.is-locked .mission-status { color: #6e6258; }
+.mission-ch { font-family: var(--display); font-weight: 700; font-size: 11px; color: #8a6a4c; flex: none; }
+.mission-title { font-size: 14px; font-weight: 800; color: #ffe4c2; margin: 0 0 4px; letter-spacing: -.01em; }
+.mission.is-locked .mission-title { color: #b3a390; }
+.mission p { font-size: 12px; line-height: 1.5; color: #d0b99f; margin: 0 0 6px; }
+.mission.is-locked p { color: #94806c; font-style: italic; }
+.mission-complete { color: #b8e6c9; }
+.mission-reward { font-family: var(--mono); font-weight: 700; font-size: 10px; letter-spacing: .5px; color: #ffd28a; }
+.mission.is-done .mission-reward { color: #cde8d9; }
+
+/* ---------- Shop Owner finale ---------- */
+.finale-modal { width: min(620px, 100%); text-align: center; padding: 26px 30px 22px; align-items: center; }
+.finale-glow {
+  position: absolute; left: 50%; top: -180px; width: 520px; height: 380px; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(255, 176, 88, .38), rgba(255, 138, 60, .12) 55%, transparent 78%);
+  pointer-events: none;
+}
+.finale-modal > *:not(.finale-glow) { position: relative; z-index: 1; }
+.finale-badge {
+  width: 72px; height: 72px; display: grid; place-items: center; margin: 14px auto 12px;
+  border-radius: 22px; background: linear-gradient(180deg, #ffd28a, #ff8a3c); color: #2a1609;
+  box-shadow: 0 14px 32px rgba(255, 138, 60, .35), inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+.finale-badge .ico { width: 34px; height: 34px; }
+.finale-modal h2 {
+  font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1.06;
+  letter-spacing: -.02em; color: #fff3e2; max-width: 18ch; margin: 0 auto;
+}
+.finale-lead { max-width: 48ch; margin: 10px auto 0; font-size: 14px; line-height: 1.55; color: #c9b49d; }
+.finale-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 18px 0 16px; }
+.finale-stats > div { padding: 10px 8px; border-radius: 13px; background: #1b1410; border: 1px solid #443327; }
+.finale-stats small { display: block; font-family: var(--mono); font-weight: 700; font-size: 8px; letter-spacing: 1.1px; color: #9c8670; }
+.finale-stats b { display: block; margin-top: 3px; font-family: var(--display); font-weight: 800; font-size: 18px; color: #ffe4c2; }
+.finale-quote { margin: 0 auto 18px; max-width: 46ch; font-size: 13px; line-height: 1.5; font-style: italic; color: #f4dcbf; }
+.finale-foot { margin-top: 12px; font-size: 11px; line-height: 1.5; color: #94806c; }

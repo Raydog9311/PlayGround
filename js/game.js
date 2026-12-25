@@ -1,6 +1,6 @@
 // FIXWIRE — main controller: clock, input, rendering glue
 import {
-  DEVICES, FAULTS, PARTS, MORNING_LINES, BACKGROUNDS, STAFF_ROLES,
+  DEVICES, FAULTS, PARTS, MORNING_LINES, RANKS,
   DAY_LENGTH, START_MINUTES, END_MINUTES, JOB_LISTING_FEE,
 } from './data.js';
 import { icon, logoMark } from './art.js';
@@ -26,7 +26,7 @@ const ui = {
 function cacheEls() {
   for (const id of ['hudDay', 'hudClock', 'hudClockFill', 'hudCash', 'hudRepNum', 'hudRank', 'hudRankFill', 'hudRankNext', 'hudRepStars',
     'queueCount', 'queueList', 'queueFoot', 'stageDecor', 'neonSign', 'stageChip', 'deviceWrap', 'scanOverlay', 'idleCard', 'benchDock',
-    'stageStamp', 'ticketScroll', 'ticketFoot', 'toastStack', 'modalRoot', 'minigameModal', 'btnShop', 'btnStaff', 'btnHelp', 'btnSound']) el[id] = document.getElementById(id);
+    'stageStamp', 'ticketScroll', 'ticketFoot', 'toastStack', 'modalRoot', 'minigameModal', 'btnShop', 'btnStaff', 'btnStory', 'btnHelp', 'btnSound']) el[id] = document.getElementById(id);
 }
 
 function initChrome() {
@@ -91,7 +91,8 @@ function finishCreate() {
 function toast(msg, tone = 'info', ico = 'info', ms = 3600) {
   const node = document.createElement('div');
   node.className = `toast toast-${tone}`;
-  node.innerHTML = `<span class="toast-ico">${icon(ico)}</span><span class="toast-msg">${msg}</span><button class="toast-x" type="button" aria-label="Dismiss">${icon('close')}</button>`;
+  node.innerHTML = `<span class="toast-ico">${icon(ico)}</span><span class="toast-msg"></span><button class="toast-x" type="button" aria-label="Dismiss">${icon('close')}</button>`;
+  qs('.toast-msg', node).textContent = msg;
   el.toastStack.appendChild(node);
   requestAnimationFrame(() => node.classList.add('is-in'));
   const kill = () => { node.classList.remove('is-in'); node.classList.add('is-out'); setTimeout(() => node.remove(), 280); };
@@ -237,12 +238,16 @@ function rerenderShop(keepScroll = false) {
 function openStaff() {
   if (state.dayOver) return;
   if (ui.busy === 'scan') { toast('Hold that thought — diagnostics are still running.', 'info', 'scan'); return; }
-  generateJobOffers();
   openModal(M.staffMarkup(), 'staff');
   playSfx('click');
 }
 function rerenderStaff() {
   el.modalRoot.innerHTML = M.staffMarkup();
+}
+function openStory() {
+  if (state.dayOver) return;
+  openModal(M.storyMarkup(), 'story');
+  playSfx('click');
 }
 function openHelp() {
   if (state.dayOver) return;
@@ -343,13 +348,27 @@ function endDay() {
   }
 }
 
+function maybeShowFinale() {
+  if (state.dayOver || ui.modal || state.meta.ownerCelebrated) return;
+  if (rankInfo(state.totalFixed).index < RANKS.length - 1) return;
+  state.meta.ownerCelebrated = true;
+  saveState();
+  openModal(M.finaleMarkup(), 'finale');
+  playSfx('levelUp');
+}
+
 function advanceDay() {
   closeModal(true);
+  const carried = state.queue.length;
   advanceDayState();
   saveState();
   renderAll();
   playSfx('arrive');
-  toast(`Day ${state.day} · ${pick(MORNING_LINES)}`, 'gold', 'sparkle', 4200);
+  const msg = carried
+    ? `Day ${state.day} · ${carried} ticket${carried === 1 ? '' : 's'} rolled over from yesterday with a fresh patience timer.`
+    : `Day ${state.day} · ${pick(MORNING_LINES)}`;
+  toast(msg, 'gold', 'sparkle', 4200);
+  maybeShowFinale();
 }
 
 function loop(now) {
@@ -454,9 +473,15 @@ function completeDelivery(t) {
   renderAll();
   playSfx('cash');
   toast(`+${money(nums.total)} collected · ${t.customer.name} is stoked!`, 'good', 'coin', 3800);
+  for (const m of (nums.story?.newlyCompleted || [])) {
+    setTimeout(() => {
+      toast(`${m.title} · ${m.completeText}`, 'gold', 'sparkle', 5000);
+    }, 700);
+  }
   if (nums.goalBonus > 0) setTimeout(() => toast(`Daily goal complete! ${money(nums.goalBonus)} bonus added.`, 'gold', 'target', 4200), 420);
   if (nums.rankUp) setTimeout(() => { playSfx('levelUp'); toast(`Rank up! You’re now a ${nums.rankName}.`, 'gold', 'sparkle', 4600); }, 650);
   if (wasClosing) endDay();
+  else if (nums.topRankReached) setTimeout(maybeShowFinale, 900);
 }
 
 function requestCloseEarly() {
@@ -465,7 +490,7 @@ function requestCloseEarly() {
   const n = state.queue.length;
   openConfirm({
     title: 'Close up early?',
-    text: n ? `${n} open ticket${n === 1 ? '' : 's'} will roll over to tomorrow. You’ll still pay today’s rent and see the shift report.` : 'Nothing is on the bench. Close the shutters, pay rent and see today’s shift report?',
+    text: n ? `${n} open ticket${n === 1 ? '' : 's'} will roll over to tomorrow with a fresh patience timer. You’ll still pay today’s rent and wages and see the shift report.` : 'Nothing is on the bench. Close the shutters, pay rent and see today’s shift report?',
     confirmLabel: 'Close shop for today', iconName: 'clock',
     onConfirm: () => endDay(),
   });
@@ -560,7 +585,7 @@ function onModalClick(e) {
       playSfx('error');
       toast('Not enough cash to hire this candidate.', 'bad', 'coin', 3600);
     }
-    rerenderStaff(); return;
+    renderHud(); renderQueue(); rerenderStaff(); return;
   }
   const dismiss = e.target.closest('[data-dismiss]');
   if (dismiss) {
@@ -569,23 +594,16 @@ function onModalClick(e) {
       playSfx('close');
       toast(`${removed.name} left the shop.`, 'info', 'walk', 3000);
     }
-    rerenderStaff(); return;
+    renderHud(); renderQueue(); rerenderStaff(); return;
   }
   const post = e.target.closest('[data-post-listing]');
   if (post) {
-    if (buyPart) {} // noop placeholder removed
     if (state.cash < JOB_LISTING_FEE) { playSfx('error'); toast('Not enough cash to post a listing.', 'bad', 'coin', 3000); return; }
     state.cash -= JOB_LISTING_FEE;
     const offers = generateJobOffers(4);
+    saveState(); renderHud(); renderQueue();
     playSfx('click');
     toast(`Posted a listing — ${offers.length} new offers on the board.`, 'good', 'sparkle', 3000);
-    rerenderStaff(); return;
-  }
-  const refresh = e.target.closest('[data-refresh-offers]');
-  if (refresh) {
-    generateJobOffers(3);
-    playSfx('click');
-    toast('Refreshed the job board.', 'info', 'rotate', 2500);
     rerenderStaff(); return;
   }
   const collect = e.target.closest('[data-collect]');
@@ -614,6 +632,7 @@ function bindEvents() {
   });
   el.btnShop.addEventListener('click', () => openShop('parts'));
   el.btnStaff.addEventListener('click', () => openStaff());
+  el.btnStory.addEventListener('click', () => openStory());
   el.btnHelp.addEventListener('click', openHelp);
   el.btnSound.addEventListener('click', toggleSound);
   el.modalRoot.addEventListener('click', onModalClick);
@@ -626,7 +645,7 @@ function bindEvents() {
     }
     if (e.key !== 'Escape') return;
     if (document.body.classList.contains('mg-open')) return;
-    if (ui.modal === 'shop' || ui.modal === 'help' || ui.modal === 'confirm' || ui.modal === 'staff') { closeModal(); playSfx('close'); }
+    if (ui.modal === 'shop' || ui.modal === 'help' || ui.modal === 'confirm' || ui.modal === 'staff' || ui.modal === 'finale' || ui.modal === 'story') { closeModal(); playSfx('close'); }
   });
   window.addEventListener('beforeunload', () => { if (state && !state.dayOver) saveState(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && state && !state.dayOver) saveState(); });
@@ -644,6 +663,11 @@ function init() {
   let needCreate = false;
   if (loaded) {
     setState(loaded);
+    // Saves from before the staff board existed have no offers yet.
+    if (!state.jobOffers.length && state.nextOfferId === 1001) {
+      generateJobOffers();
+      saveState();
+    }
   } else {
     setState(newGameState());
     seedDayStart();
@@ -658,9 +682,13 @@ function init() {
     openModal(M.summaryMarkup(state.lastSummary), 'summary');
   } else if (needCreate || !state.meta.created) {
     openCreate();
-  } else if (!hadSave) {
-    setTimeout(() => toast('Welcome to Fixwire! Maya’s toaster is on the bench — run diagnostics to get started.', 'gold', 'sparkle', 5600), 500);
-    state.meta.greeted = true; saveState();
+  } else {
+    // Saves that reached the top rank before the finale existed still get their celebration.
+    maybeShowFinale();
+    if (!hadSave) {
+      setTimeout(() => toast('Welcome to Fixwire! Maya’s toaster is on the bench — run diagnostics to get started.', 'gold', 'sparkle', 5600), 500);
+      state.meta.greeted = true; saveState();
+    }
   }
   ui.lastT = performance.now();
   requestAnimationFrame(loop);
