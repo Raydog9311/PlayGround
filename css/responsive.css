@@ -107,6 +107,7 @@
   .summary-hero { margin: 4px 14px 0; flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
   .sum-hero-side { justify-content: space-between; }
   .sum-hero-side > div { text-align: left; }
+  .summary-story { margin-left: 14px; margin-right: 14px; }
   .summary-grid, .summary-bottom { padding-left: 14px; padding-right: 14px; }
   .summary-grid { grid-template-columns: 1fr 1fr; }
   .summary-bottom { grid-template-columns: 1fr; }
@@ -168,6 +169,6 @@
   .finale-badge .ico { width: 28px; height: 28px; }
   .story-modal { width: 100%; }
   .story-scroll { padding: 14px 16px 16px; }
-  .story-chapter { margin: 0 12px; }
+  .story-chapter, .story-special { margin: 0 12px; }
   .mission { padding: 10px 12px; }
 }

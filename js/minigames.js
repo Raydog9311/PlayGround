@@ -7,7 +7,23 @@ const fmtTime = (s) => {
   const m = Math.floor(s / 60), ss = Math.floor(s % 60);
   return `${m}:${String(ss).padStart(2, '0')}`;
 };
-const partIcon = (part) => ({ fuse: 'bolt', cord: 'chip', switch: 'target', element: 'flame', motor: 'gear', brushes: 'brush', gear: 'gear', board: 'board', valve: 'drop', psu: 'bolt', cooling: 'fan', disc: 'disc', stick: 'stick' }[part] || 'wrench');
+const partIcon = (part) => ({ fuse: 'bolt', cord: 'chip', switch: 'target', element: 'flame', motor: 'gear', brushes: 'brush', gear: 'gear', latch: 'latch', board: 'board', valve: 'drop', psu: 'bolt', cooling: 'fan', disc: 'disc', stick: 'stick' }[part] || 'wrench');
+
+// Tiny local helpers for the newer mini-games.
+const localHash = (str) => {
+  let h = 2166136261;
+  for (let i = 0; i < String(str).length; i++) { h ^= String(str).charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+};
+const shuffle = (arr) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const qualityFromMistakes = (m) => (m === 0 ? 3 : m === 1 ? 2 : 1);
 
 let modal = null, body = null, titleEl = null, subEl = null, kickerEl = null, starsEl = null, timerEl = null;
 
@@ -794,7 +810,1002 @@ function gameFlash(root, opts, api) {
   };
 }
 
-const GAMES = { replace: gameReplace, clean: gameClean, solder: gameSolder, flash: gameFlash };
+/* ================================================================== */
+/* 5. FUSE — probe the old fuse, read its rating, fit a match          */
+/* ================================================================== */
+function gameFuse(root, opts, api) {
+  const tools = opts.toolsLevel || 0;
+  const def = opts.def || {};
+  const holdMs = tools >= 2 ? 360 : tools >= 1 ? 430 : 520;
+  const ratings = ['F 2A 250V', 'T 3A 250V', 'T 5A 250V', 'F 8A 250V', 'T 10A 250V', 'T 13A 250V'];
+  const correct = ratings[localHash(`${opts.model || ''}|${def.id || 'fuse'}`) % ratings.length];
+  const distractors = shuffle(ratings.filter((r) => r !== correct)).slice(0, 2);
+  const choices = shuffle([correct, ...distractors]);
+
+  root.innerHTML = `
+    <div class="mg-fuse" id="mgFuse">
+      <div class="mg-steps">
+        <div class="mg-step is-active" data-step="probe"><b>1</b><span>Probe old fuse</span><i class="mg-step-count" id="mgFuseStep1">—</i></div>
+        <div class="mg-step" data-step="swap"><b>2</b><span>Match the rating</span><i class="mg-step-count" id="mgFuseStep2">0/1</i></div>
+      </div>
+      <div class="mg-fuse-stage">
+        <div class="mg-fuse-bench">
+          <div class="mg-fuse-meter">
+            <span class="mg-mini-label">MULTIMETER · Ω</span>
+            <div class="mg-fuse-readout" id="mgFuseReadout">---</div>
+            <div class="mg-fuse-meterbar"><i id="mgFuseNeedle"></i></div>
+            <div class="mg-fuse-meterlabs"><span>0Ω</span><span>OPEN</span></div>
+          </div>
+          <div class="mg-fuse-old" id="mgFuseOld">
+            <span class="mg-mini-label">OLD FUSE</span>
+            <div class="mg-fuse-tube">
+              <span class="mg-fuse-cap"></span>
+              <span class="mg-fuse-glass"><i class="mg-fuse-wire"></i><b>${correct}</b></span>
+              <span class="mg-fuse-cap"></span>
+            </div>
+            <span class="mg-fuse-state" id="mgFuseState">Untested</span>
+          </div>
+          <button class="mg-hold-btn" id="mgFuseTest" type="button">
+            <span class="mg-hold-fill" id="mgFuseTestFill"></span>
+            <span class="mg-hold-txt"><b>Hold to probe fuse</b><small>or hold Space</small></span>
+          </button>
+        </div>
+        <div class="mg-fuse-parts">
+          <span class="mg-mini-label">NEW FUSE TRAY</span>
+          <div class="mg-fuse-options" id="mgFuseOptions">
+            ${choices.map((r) => {
+              const [type, amp] = r.split(' ');
+              return `<button class="mg-fuse-opt" type="button" data-rating="${r}" disabled>
+                <span class="mg-fuse-mini" aria-hidden="true"><i></i><i></i></span>
+                <b>${type} ${amp}</b>
+                <small>${type === 'T' ? 'Slow-blow' : 'Fast-blow'} · 250V</small>
+              </button>`;
+            }).join('')}
+          </div>
+          <p class="mg-fuse-note" id="mgFuseNote">Match the type letter and amp rating stamped on the old fuse.</p>
+        </div>
+      </div>
+      <p class="mg-hint" id="mgFuseHint">Press &amp; hold the <b>probe button</b> to test the old fuse.</p>
+    </div>`;
+
+  const meter = qs('.mg-fuse-meter', root), readout = qs('#mgFuseReadout', root), needle = qs('#mgFuseNeedle', root);
+  const oldEl = qs('#mgFuseOld', root), oldState = qs('#mgFuseState', root);
+  const testBtn = qs('#mgFuseTest', root), fillEl = qs('#mgFuseTestFill', root);
+  const options = [...root.querySelectorAll('.mg-fuse-opt')];
+  const hint = qs('#mgFuseHint', root), note = qs('#mgFuseNote', root);
+  const step1 = qs('#mgFuseStep1', root), step2 = qs('#mgFuseStep2', root);
+
+  let phase = 'probe', mistakes = 0, holding = false, finished = false, holdStart = 0, raf = 0, timer = null;
+
+  function setStep(name) {
+    root.querySelectorAll('.mg-step').forEach((el) => {
+      const order = ['probe', 'swap'];
+      el.classList.toggle('is-active', el.dataset.step === name);
+      el.classList.toggle('is-done', order.indexOf(el.dataset.step) < order.indexOf(name));
+    });
+  }
+  function quality() { return qualityFromMistakes(mistakes); }
+
+  function beginHold(e) {
+    if (phase !== 'probe' || holding || finished) return;
+    if (e && e.type === 'pointerdown') {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+    }
+    if (e && e.type === 'keydown') {
+      if (e.repeat || (e.key !== ' ' && e.key !== 'Enter')) return;
+      e.preventDefault();
+    }
+    holding = true; holdStart = performance.now();
+    testBtn.classList.add('is-holding');
+    playSfx('ratchet');
+    const tick = (now) => {
+      if (!holding) return;
+      const p = Math.min(1, (now - holdStart) / holdMs);
+      fillEl.style.width = `${p * 100}%`;
+      needle.style.left = `${8 + p * 78}%`;
+      if (p >= 1) { finishProbe(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function endHold() {
+    if (!holding) return;
+    holding = false;
+    cancelAnimationFrame(raf);
+    if (phase === 'probe') {
+      testBtn.classList.remove('is-holding');
+      fillEl.style.width = '0%';
+      needle.style.left = '8%';
+    }
+  }
+  function finishProbe() {
+    holding = false; cancelAnimationFrame(raf); phase = 'swap';
+    testBtn.classList.remove('is-holding');
+    testBtn.disabled = true; testBtn.classList.add('is-done');
+    fillEl.style.width = '100%';
+    readout.textContent = 'OL';
+    needle.style.left = '90%';
+    meter.classList.add('is-open');
+    oldState.textContent = 'OPEN · BLOWN';
+    oldEl.classList.add('is-blown');
+    options.forEach((o) => { o.disabled = false; });
+    step1.textContent = 'OPEN';
+    setStep('swap');
+    note.textContent = `Old fuse is open. It’s rated ${correct} — pick its match.`;
+    hint.innerHTML = `The meter reads <b>open circuit</b>. Choose the replacement matching <b>${correct}</b>.`;
+    playSfx('scanDone');
+  }
+
+  function chooseOption(btn) {
+    if (phase !== 'swap' || finished) return;
+    if (btn.dataset.rating !== correct) {
+      mistakes++;
+      btn.classList.remove('is-bad'); void btn.offsetWidth; btn.classList.add('is-bad');
+      playSfx('error');
+      hint.innerHTML = `<b>Wrong rating.</b> Check the old fuse label — it reads <b>${correct}</b>.`;
+      api.stars(quality());
+      return;
+    }
+    phase = 'done'; finished = true;
+    options.forEach((o) => { o.disabled = true; });
+    btn.classList.add('is-picked');
+    oldEl.classList.remove('is-blown'); oldEl.classList.add('is-removed');
+    meter.classList.remove('is-open'); meter.classList.add('is-closed');
+    readout.textContent = '0.0Ω';
+    needle.style.left = '6%';
+    oldState.textContent = 'REPLACED';
+    step2.textContent = '1/1';
+    setStep('done');
+    root.querySelectorAll('.mg-step').forEach((el) => { el.classList.remove('is-active'); el.classList.add('is-done'); });
+    hint.innerHTML = 'Continuity restored. <b>Running a quick power check…</b>';
+    playSfx('install');
+    timer = setTimeout(() => {
+      api.finish({ quality: quality(), elapsed: api.elapsed(), mistakes, stats: [{ label: 'Time', value: fmtTime(api.elapsed()) }, { label: 'Rating', value: correct }] });
+    }, 700);
+  }
+
+  testBtn.addEventListener('pointerdown', beginHold);
+  testBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+  options.forEach((o) => o.addEventListener('click', () => chooseOption(o)));
+  const onKeyDown = (e) => beginHold(e);
+  const onKeyUp = (e) => { if (e.key === ' ' || e.key === 'Enter') endHold(); };
+  window.addEventListener('pointerup', endHold);
+  window.addEventListener('pointercancel', endHold);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  return {
+    quality, qualityAtTime() { return quality(); },
+    destroy() {
+      finished = true; holding = false;
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      window.removeEventListener('pointerup', endHold);
+      window.removeEventListener('pointercancel', endHold);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    },
+  };
+}
+
+/* ================================================================== */
+/* 6. CORD — pick a wire, click its terminal, check the colours        */
+/* ================================================================== */
+function gameCord(root, opts, api) {
+  const WIRES = {
+    L: { name: 'Brown', color: '#b46a3c', term: 'Live', short: 'L' },
+    N: { name: 'Blue', color: '#4f8fe6', term: 'Neutral', short: 'N' },
+    E: { name: 'Green / yellow', color: '#62c56c', term: 'Earth', short: 'E' },
+  };
+  const order = ['L', 'N', 'E'];
+  const terminalsOrder = ['E', 'N', 'L'];
+  let mistakes = 0, finished = false, selected = null, connected = 0, timer = null;
+
+  root.innerHTML = `
+    <div class="mg-cord">
+      <div class="mg-cord-head">
+        <span class="mg-mini-label">PLUG TERMINAL STRIP · 3-CORE CORD</span>
+        <span class="mg-cord-progress" id="mgCordProgress">0 / 3 wires</span>
+      </div>
+      <div class="mg-cord-stage">
+        <div class="mg-cord-plug" id="mgCordPlug">
+          <span class="mg-cord-pins" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="mg-cord-terminals">
+            ${terminalsOrder.map((key) => {
+              const w = WIRES[key];
+              return `<button class="mg-term term-${key.toLowerCase()}" type="button" data-term="${key}" aria-label="${w.term} terminal">
+                <span class="mg-term-plug" aria-hidden="true"></span>
+                <span class="mg-term-dot" style="--wc:${w.color}" aria-hidden="true"></span>
+                <b>${w.short}</b>
+                <small>${w.term}</small>
+              </button>`;
+            }).join('')}
+          </div>
+          <div class="mg-cord-clamp" aria-hidden="true"><i></i><i></i></div>
+          <div class="mg-cord-cable" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="mg-cord-tray">
+          <span class="mg-mini-label">STRIPPED WIRES</span>
+          <div class="mg-cord-wires">
+            ${order.map((key) => {
+              const w = WIRES[key];
+              return `<button class="mg-wire wire-${key.toLowerCase()}" type="button" data-wire="${key}" style="--wc:${w.color}">
+                <span class="mg-wire-sheath" aria-hidden="true"><i></i></span>
+                <span class="mg-wire-txt"><b>${w.name}</b><small>wire</small></span>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+      <p class="mg-hint" id="mgCordHint"><b>Pick a coloured wire</b>, then click the terminal it belongs on.</p>
+    </div>`;
+
+  const progress = qs('#mgCordProgress', root), plug = qs('#mgCordPlug', root), hint = qs('#mgCordHint', root);
+  const wires = [...root.querySelectorAll('.mg-wire')];
+  const terms = [...root.querySelectorAll('.mg-term')];
+  const wireByKey = Object.fromEntries(wires.map((w) => [w.dataset.wire, w]));
+  const termByKey = Object.fromEntries(terms.map((t) => [t.dataset.term, t]));
+
+  function quality() { return qualityFromMistakes(mistakes); }
+
+  function selectWire(key) {
+    if (finished || wireByKey[key].classList.contains('is-used')) return;
+    selected = key;
+    wires.forEach((w) => w.classList.toggle('is-picked', w.dataset.wire === key));
+    const w = WIRES[key];
+    hint.innerHTML = `<b>${w.name}</b> wire selected — click its terminal. <span class="mg-cord-legend">Brown → Live · Blue → Neutral · Green/yellow → Earth</span>`;
+    playSfx('click');
+  }
+  function chooseTerm(key) {
+    if (finished) return;
+    const term = termByKey[key];
+    if (term.classList.contains('is-filled')) return;
+    if (!selected) {
+      hint.innerHTML = '<b>Pick a wire first</b> from the tray on the right.';
+      playSfx('error');
+      return;
+    }
+    if (selected !== key) {
+      const want = WIRES[key].term;
+      mistakes++;
+      term.classList.remove('is-bad'); void term.offsetWidth; term.classList.add('is-bad');
+      playSfx('error');
+      hint.innerHTML = `<b>Not that terminal.</b> ${WIRES[selected].name} doesn’t belong on ${want} (${key}). Try again.`;
+      api.stars(quality());
+      return;
+    }
+    const w = WIRES[key];
+    const wire = wireByKey[key];
+    wire.classList.remove('is-picked'); wire.classList.add('is-used'); wire.disabled = true;
+    term.classList.add('is-filled');
+    term.style.setProperty('--wc', w.color);
+    selected = null; connected++;
+    progress.textContent = `${connected} / 3 wires`;
+    playSfx('screwDone');
+    if (connected >= 3) {
+      finished = true;
+      plug.classList.add('is-powered');
+      hint.innerHTML = '<b>All three wires seated.</b> Running an insulation check…';
+      playSfx('install');
+      timer = setTimeout(() => {
+        api.finish({ quality: quality(), elapsed: api.elapsed(), mistakes, stats: [{ label: 'Time', value: fmtTime(api.elapsed()) }, { label: 'Wires', value: '3/3' }, { label: 'Mistakes', value: mistakes }] });
+      }, 700);
+    } else {
+      hint.innerHTML = `<b>${w.name}</b> seated in ${w.term} (${w.short}). Pick the next wire.`;
+    }
+  }
+
+  wires.forEach((w) => w.addEventListener('click', () => selectWire(w.dataset.wire)));
+  terms.forEach((t) => t.addEventListener('click', () => chooseTerm(t.dataset.term)));
+
+  return {
+    quality, qualityAtTime() { return quality(); },
+    destroy() { finished = true; clearTimeout(timer); },
+  };
+}
+
+/* ================================================================== */
+/* 7. SWITCH — flip the tester through a contact-cycle sequence        */
+/* ================================================================== */
+function gameSwitch(root, opts, api) {
+  const tools = opts.toolsLevel || 0;
+  const cycles = tools >= 2 ? 4 : tools >= 1 ? 5 : 6;
+  const targets = Array.from({ length: cycles }, (_, i) => i % 2 === 0);
+  const t3 = 4 + cycles * 0.8;
+  const t2 = t3 + 5;
+  let state = false, current = 0, locked = false, finished = false, timer = null;
+
+  root.innerHTML = `
+    <div class="mg-switch-game">
+      <div class="mg-switch-top">
+        <span class="mg-mini-label">CONTACT TESTER · 10A</span>
+        <span class="mg-switch-count" id="mgSwitchCount">0/${cycles} cycles</span>
+      </div>
+      <div class="mg-switch-board">
+        <div class="mg-switch-lamps" id="mgSwitchLamps">
+          ${targets.map((on, i) => `<div class="mg-cycle ${i === 0 ? 'is-active' : ''}" data-cycle="${i}">
+            <span class="mg-cycle-led ${on ? 'is-on' : ''}"></span>
+            <b>${i + 1}</b>
+            <small>${on ? 'ON' : 'OFF'}</small>
+          </div>`).join('')}
+        </div>
+        <div class="mg-switch-rig">
+          <div class="mg-switch-signal" id="mgSwitchSignal">TARGET: <b>ON</b></div>
+          <button class="mg-toggle" id="mgToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle test switch">
+            <span class="mg-toggle-track"><i class="mg-toggle-knob"></i><span class="mg-toggle-on">I</span><span class="mg-toggle-off">O</span></span>
+            <span class="mg-toggle-label" id="mgToggleLabel">OFF</span>
+          </button>
+          <span class="mg-switch-kbd">Click the switch or press <kbd>Space</kbd></span>
+        </div>
+      </div>
+      <p class="mg-hint" id="mgSwitchHint">Flip the switch whenever the target signal changes. Keep a steady rhythm!</p>
+    </div>`;
+
+  const toggleBtn = qs('#mgToggle', root), toggleLabel = qs('#mgToggleLabel', root);
+  const signalEl = qs('#mgSwitchSignal', root), countEl = qs('#mgSwitchCount', root);
+  const hint = qs('#mgSwitchHint', root);
+  const cycleEls = [...root.querySelectorAll('.mg-cycle')];
+
+  function qualityAtTime() { const e = api.elapsed(); return e <= t3 ? 3 : e <= t2 ? 2 : 1; }
+  function quality() { return qualityAtTime(); }
+
+  function renderToggle() {
+    toggleBtn.classList.toggle('is-on', state);
+    toggleBtn.setAttribute('aria-checked', state ? 'true' : 'false');
+    toggleLabel.textContent = state ? 'ON' : 'OFF';
+  }
+  function renderSignal() {
+    if (current >= cycles) { signalEl.innerHTML = 'SEQUENCE <b>COMPLETE</b>'; return; }
+    const on = targets[current];
+    signalEl.innerHTML = `TARGET: <b class="${on ? 'is-on' : 'is-off'}">${on ? 'ON' : 'OFF'}</b>`;
+  }
+  function toggle() {
+    if (finished || locked) return;
+    state = !state;
+    renderToggle();
+    playSfx('click');
+    if (current < cycles && state === targets[current]) {
+      const el = cycleEls[current];
+      el.classList.remove('is-active'); el.classList.add('is-done');
+      playSfx('pop');
+      current++;
+      countEl.textContent = `${current}/${cycles} cycles`;
+      if (current >= cycles) {
+        locked = true;
+        root.querySelector('.mg-switch-board')?.classList.add('is-pass');
+        playSfx('install');
+        hint.innerHTML = '<b>Contacts are crisp.</b> Cycle test passed!';
+        renderSignal();
+        const q = qualityAtTime();
+        timer = setTimeout(() => {
+          api.finish({ quality: q, elapsed: api.elapsed(), mistakes: 0, stats: [{ label: 'Time', value: fmtTime(api.elapsed()) }, { label: 'Cycles', value: `${cycles}/${cycles}` }] });
+        }, 620);
+        return;
+      }
+      cycleEls[current].classList.add('is-active');
+      renderSignal();
+      locked = true;
+      timer = setTimeout(() => { locked = false; }, 120);
+    }
+  }
+
+  toggleBtn.addEventListener('click', toggle);
+  const onKey = (e) => {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    if (e.target === toggleBtn) return; // let the focused button's native activation handle it
+    e.preventDefault();
+    if (!e.repeat) toggle();
+  };
+  window.addEventListener('keydown', onKey);
+
+  renderToggle(); renderSignal();
+
+  return {
+    quality, qualityAtTime,
+    destroy() { finished = true; clearTimeout(timer); window.removeEventListener('keydown', onKey); },
+  };
+}
+
+/* ================================================================== */
+/* 8. BRUSHES — swap both carbon brushes and seat their springs        */
+/* ================================================================== */
+function gameBrushes(root, opts, api) {
+  const tools = opts.toolsLevel || 0;
+  const holdMs = tools >= 2 ? 300 : tools >= 1 ? 370 : 450;
+  let finished = false, slips = 0, timer = null;
+  const sides = [
+    { phase: 'old', holding: false, holdStart: 0, raf: 0, el: null, stateEl: null, btn: null, fill: null, txt: null },
+    { phase: 'old', holding: false, holdStart: 0, raf: 0, el: null, stateEl: null, btn: null, fill: null, txt: null },
+  ];
+
+  root.innerHTML = `
+    <div class="mg-brushes">
+      <div class="mg-brush-head">
+        <span class="mg-mini-label">MOTOR BRUSH SERVICE · 2 SLOTS</span>
+        <span class="mg-brush-spark" id="mgBrushSpark">SPARKING</span>
+      </div>
+      <div class="mg-brush-rig" id="mgBrushRig">
+        ${[0, 1].map((i) => `<div class="mg-unit is-old" data-side="${i}">
+          <div class="mg-unit-head"><b>${i === 0 ? 'LEFT' : 'RIGHT'} BRUSH</b><span class="mg-unit-state" data-state>WORN</span></div>
+          <div class="mg-unit-visual" aria-hidden="true">
+            <span class="mg-unit-spark s1"></span><span class="mg-unit-spark s2"></span><span class="mg-unit-spark s3"></span>
+            <span class="mg-unit-slot">
+              <span class="mg-unit-spring"></span>
+              <span class="mg-unit-carbon"></span>
+              <span class="mg-unit-fresh"></span>
+            </span>
+          </div>
+          <button class="mg-unit-btn" type="button" data-action>
+            <span class="mg-unit-fill"></span>
+            <span class="mg-unit-btn-txt">Pull worn brush</span>
+          </button>
+        </div>`).join('')}
+        <div class="mg-brush-rotor" aria-hidden="true">
+          <span class="mg-rotor-core"></span>
+          <span class="mg-rotor-ring"></span>
+          <small>COMM</small>
+        </div>
+      </div>
+      <p class="mg-hint" id="mgBrushHint">Pull out both worn brushes, fit fresh ones, then <b>press &amp; hold</b> each spring to seat it.</p>
+    </div>`;
+
+  const rig = qs('#mgBrushRig', root), hint = qs('#mgBrushHint', root), sparkPill = qs('#mgBrushSpark', root);
+  sides.forEach((s, i) => {
+    s.el = qs(`.mg-unit[data-side="${i}"]`, root);
+    s.stateEl = qs('[data-state]', s.el);
+    s.btn = qs('[data-action]', s.el);
+    s.fill = qs('.mg-unit-fill', s.el);
+    s.txt = qs('.mg-unit-btn-txt', s.el);
+  });
+
+  function quality() { return qualityFromMistakes(slips); }
+
+  function renderSide(s) {
+    s.el.classList.remove('is-old', 'is-empty', 'is-inserted', 'is-seated', 'is-holding');
+    s.el.classList.add(`is-${s.phase}`);
+    s.fill.style.width = '0%';
+    s.btn.classList.remove('is-done', 'is-hold');
+    if (s.phase === 'old') {
+      s.stateEl.textContent = 'WORN';
+      s.txt.textContent = 'Pull worn brush';
+      s.btn.disabled = false;
+    } else if (s.phase === 'empty') {
+      s.stateEl.textContent = 'EMPTY';
+      s.txt.textContent = 'Insert fresh brush';
+      s.btn.disabled = false;
+    } else if (s.phase === 'inserted') {
+      s.stateEl.textContent = 'SPRING OUT';
+      s.txt.textContent = 'Press & hold to seat spring';
+      s.btn.disabled = false;
+      s.btn.classList.add('is-hold');
+    } else {
+      s.stateEl.textContent = 'SEATED';
+      s.txt.textContent = 'Seated tight';
+      s.btn.disabled = true;
+      s.btn.classList.add('is-done');
+      s.fill.style.width = '100%';
+    }
+  }
+  function refreshOverall() {
+    const seated = sides.filter((s) => s.phase === 'seated').length;
+    if (seated >= 2) {
+      rig.classList.add('is-fixed');
+      sparkPill.textContent = 'SMOOTH · NO SPARK';
+      sparkPill.classList.add('is-good');
+    } else if (seated === 1) {
+      sparkPill.textContent = 'ONE SIDE OK';
+    }
+  }
+
+  function beginHold(i) {
+    const s = sides[i];
+    if (finished || s.phase !== 'inserted' || s.holding) return;
+    s.holding = true; s.holdStart = performance.now();
+    s.btn.classList.add('is-holding');
+    playSfx('ratchet');
+    const tick = (now) => {
+      if (!s.holding) return;
+      const p = Math.min(1, (now - s.holdStart) / holdMs);
+      s.fill.style.width = `${p * 100}%`;
+      if (p >= 1) { seatBrush(i); return; }
+      s.raf = requestAnimationFrame(tick);
+    };
+    s.raf = requestAnimationFrame(tick);
+  }
+  function endHold(i) {
+    const s = sides[i];
+    if (!s.holding) return;
+    const held = performance.now() - s.holdStart;
+    s.holding = false;
+    cancelAnimationFrame(s.raf);
+    s.btn.classList.remove('is-holding');
+    if (s.phase !== 'inserted') return;
+    s.fill.style.width = '0%';
+    if (held >= 150) {
+      slips++;
+      s.el.classList.remove('is-bad'); void s.el.offsetWidth; s.el.classList.add('is-bad');
+      playSfx('error');
+      hint.innerHTML = '<b>Spring slipped.</b> Hold the button down all the way until it clicks.';
+      api.stars(quality());
+    }
+  }
+  function seatBrush(i) {
+    const s = sides[i];
+    s.holding = false; cancelAnimationFrame(s.raf);
+    s.phase = 'seated';
+    renderSide(s);
+    playSfx('screwDone');
+    refreshOverall();
+    if (sides.every((x) => x.phase === 'seated')) {
+      finished = true;
+      hint.innerHTML = '<b>Both brushes seated.</b> The motor runs smooth and quiet.';
+      playSfx('install');
+      const q = quality();
+      timer = setTimeout(() => {
+        api.finish({ quality: q, elapsed: api.elapsed(), mistakes: slips, stats: [{ label: 'Time', value: fmtTime(api.elapsed()) }, { label: 'Brushes', value: '2/2' }, { label: 'Spring slips', value: slips }] });
+      }, 620);
+    } else {
+      const other = sides.findIndex((x) => x.phase !== 'seated');
+      hint.innerHTML = `One brush seated. Now service the <b>${other === 0 ? 'left' : 'right'}</b> brush.`;
+    }
+  }
+
+  sides.forEach((s, i) => {
+    s.btn.addEventListener('click', () => {
+      if (finished || s.phase === 'inserted' || s.phase === 'seated') return;
+      if (s.phase === 'old') {
+        s.phase = 'empty';
+        renderSide(s);
+        playSfx('pop');
+        hint.innerHTML = `<b>Worn brush pulled.</b> Click again to slide in the fresh carbon brush.`;
+      } else if (s.phase === 'empty') {
+        s.phase = 'inserted';
+        renderSide(s);
+        playSfx('install');
+        hint.innerHTML = `<b>Fresh brush in.</b> Press &amp; hold the button to compress the spring until it seats.`;
+      }
+    });
+    s.btn.addEventListener('pointerdown', (e) => {
+      if (finished || s.phase !== 'inserted') return;
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      beginHold(i);
+    });
+    s.btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    s.btn.addEventListener('keydown', (e) => {
+      if (s.phase !== 'inserted') return;
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      e.preventDefault();
+      if (!e.repeat) beginHold(i);
+    });
+    s.btn.addEventListener('keyup', (e) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      if (s.phase === 'inserted') endHold(i);
+    });
+    s.btn.addEventListener('blur', () => { if (s.holding) endHold(i); });
+    renderSide(s);
+  });
+  const onWindowPointerUp = () => { sides.forEach((s, i) => { if (s.holding) endHold(i); }); };
+  window.addEventListener('pointerup', onWindowPointerUp);
+  window.addEventListener('pointercancel', onWindowPointerUp);
+
+  return {
+    quality, qualityAtTime() { return quality(); },
+    destroy() {
+      finished = true; clearTimeout(timer);
+      sides.forEach((s) => { cancelAnimationFrame(s.raf); s.holding = false; });
+      window.removeEventListener('pointerup', onWindowPointerUp);
+      window.removeEventListener('pointercancel', onWindowPointerUp);
+    },
+  };
+}
+
+/* ================================================================== */
+/* 9. GEAR — line up every gear's timing dot with the top pointer      */
+/* ================================================================== */
+function gameGear(root, opts, api) {
+  const tools = opts.toolsLevel || 0;
+  const gearsN = tools >= 2 ? 2 : 3;
+  const teeth = tools >= 2 ? 6 : tools >= 1 ? 6 : 8;
+  const step = 360 / teeth;
+  const t3 = 10 + gearsN * 2;
+  const t2 = t3 + 8;
+  let finished = false, turns = 0, timer = null;
+
+  const gearMarkup = (i) => {
+    const toothEls = Array.from({ length: teeth }, (_, k) => `<rect x="57" y="4" width="14" height="20" rx="4" transform="rotate(${(k * 360) / teeth} 64 64)" fill="#6d8199"/>`).join('');
+    return `<button class="mg-gear" type="button" data-gear="${i}" aria-label="Turn gear ${i + 1}">
+      <span class="mg-gear-ptr" aria-hidden="true"></span>
+      <svg viewBox="0 0 128 128" class="mg-gear-svg" aria-hidden="true">
+        <g class="mg-gear-rot" data-rot>
+          ${toothEls}
+          <circle cx="64" cy="64" r="45" fill="#3b4757" stroke="#8ea3bd" stroke-width="4"/>
+          <circle cx="64" cy="64" r="30" fill="#2a3441" stroke="#6d8199" stroke-width="3"/>
+          <path d="M64 34v30M34 64h30" stroke="#63768d" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="64" cy="68" r="10" fill="#1c232d" stroke="#8ea3bd" stroke-width="3"/>
+          <circle class="mg-gear-dot" cx="64" cy="25" r="7" fill="#ffd166" stroke="#7a4a1f" stroke-width="2"/>
+        </g>
+      </svg>
+      <span class="mg-gear-num">${i + 1}</span>
+    </button>`;
+  };
+
+  root.innerHTML = `
+    <div class="mg-gear-game">
+      <div class="mg-gear-head">
+        <span class="mg-mini-label">GEARBOX TIMING · DRIVE TRAIN</span>
+        <span class="mg-gear-count" id="mgGearCount">0/${gearsN} aligned</span>
+      </div>
+      <div class="mg-gear-bank" id="mgGearBank">
+        ${Array.from({ length: gearsN }, (_, i) => gearMarkup(i)).join('')}
+      </div>
+      <div class="mg-gear-tip"><b>Click a gear</b> to turn it one tooth · <b>Shift-click</b> reverses · keys <kbd>1</kbd>–<kbd>${gearsN}</kbd></div>
+      <p class="mg-hint" id="mgGearHint">Line up each gold timing dot with the pointer above it.</p>
+    </div>`;
+
+  const bank = qs('#mgGearBank', root), countEl = qs('#mgGearCount', root), hint = qs('#mgGearHint', root);
+  const gears = [...root.querySelectorAll('.mg-gear')].map((btn, i) => {
+    const rotEl = qs('[data-rot]', btn);
+    const offset = 1 + Math.floor(Math.random() * (teeth - 1));
+    const g = { btn, rotEl, offset };
+    rotEl.style.transform = `rotate(${offset * step}deg)`;
+    return g;
+  });
+
+  function qualityAtTime() { const e = api.elapsed(); return e <= t3 ? 3 : e <= t2 ? 2 : 1; }
+  function quality() { return qualityAtTime(); }
+
+  function turn(i, dir) {
+    if (finished) return;
+    const g = gears[i];
+    if (!g || g.offset === 0) return;
+    g.offset = (g.offset + dir + teeth) % teeth;
+    g.rotEl.style.transform = `rotate(${g.offset * step}deg)`;
+    turns++;
+    g.btn.classList.toggle('is-aligned', g.offset === 0);
+    if (g.offset === 0) playSfx('screwDone'); else playSfx('click');
+    const aligned = gears.filter((x) => x.offset === 0).length;
+    countEl.textContent = `${aligned}/${gearsN} aligned`;
+    if (aligned >= gearsN) finishGear();
+  }
+  function finishGear() {
+    finished = true;
+    bank.classList.add('is-aligned');
+    hint.innerHTML = '<b>Timing marks lined up.</b> The gear train turns freely!';
+    const q = qualityAtTime();
+    playSfx('install');
+    timer = setTimeout(() => {
+      api.finish({ quality: q, elapsed: api.elapsed(), mistakes: 0, stats: [{ label: 'Time', value: fmtTime(api.elapsed()) }, { label: 'Gears', value: `${gearsN}/${gearsN}` }, { label: 'Turns', value: turns }] });
+    }, 650);
+  }
+
+  gears.forEach((g, i) => {
+    g.btn.addEventListener('click', (e) => turn(i, e.shiftKey ? -1 : 1));
+    g.btn.addEventListener('contextmenu', (e) => { e.preventDefault(); turn(i, -1); });
+  });
+  const onKey = (e) => {
+    if (e.repeat) return;
+    const idx = ['1', '2', '3'].indexOf(e.key);
+    if (idx < 0 || idx >= gears.length) return;
+    e.preventDefault();
+    turn(idx, e.shiftKey ? -1 : 1);
+  };
+  window.addEventListener('keydown', onKey);
+
+  return {
+    quality, qualityAtTime,
+    destroy() { finished = true; clearTimeout(timer); window.removeEventListener('keydown', onKey); },
+  };
+}
+
+/* ================================================================== */
+/* 10. PSU — trim each voltage rail into tolerance, then load test     */
+/* ================================================================== */
+function gamePsu(root, opts, api) {
+  const tools = opts.toolsLevel || 0;
+  const step = 2; // tenths of a volt (0.2V)
+  const span = 12; // +/-1.2V meter window
+  const railDefs = [
+    { name: '+3.3V', target: 33, tol: 2 },
+    { name: '+5V', target: 50, tol: 2 },
+    { name: '+12V', target: 120, tol: 3 },
+  ];
+  const rails = railDefs.map((r) => {
+    const steps = tools >= 1 ? 2 : 2 + Math.floor(Math.random() * 3); // 2-4 steps off target
+    const sign = Math.random() < 0.5 ? -1 : 1;
+    return { ...r, val: r.target + sign * step * steps };
+  });
+  let mistakes = 0, attempts = 0, finished = false, timer = null;
+
+  const fmtV = (v) => `${(v / 10).toFixed(1)} V`;
+
+  root.innerHTML = `
+    <div class="mg-psu">
+      <div class="mg-psu-head">
+        <span class="mg-mini-label">ATX POWER SUPPLY · BENCH TEST</span>
+        <span class="mg-psu-status" id="mgPsuStatus">RAILS UNSTABLE</span>
+      </div>
+      <div class="mg-psu-rig" id="mgPsuRig">
+        <div class="mg-psu-case" aria-hidden="true">
+          <div class="mg-psu-fan"><i></i><i></i><i></i></div>
+          <span class="mg-psu-watt">500W</span>
+          <div class="mg-psu-vents">${Array.from({ length: 6 }, () => '<i></i>').join('')}</div>
+        </div>
+        <div class="mg-psu-rails" id="mgPsuRails">
+          ${rails.map((r, i) => {
+            const zL = ((r.target - r.tol - (r.target - span)) / (2 * span)) * 100;
+            const zW = ((r.tol * 2) / (2 * span)) * 100;
+            return `<div class="mg-rail" data-rail="${i}">
+              <div class="mg-rail-top"><b>${r.name}</b><span class="mg-rail-state" data-rstate>LOW</span></div>
+              <div class="mg-rail-meter">
+                <span class="mg-rail-zone" style="left:${zL}%;width:${zW}%"></span>
+                <i class="mg-rail-needle" data-needle></i>
+              </div>
+              <div class="mg-rail-controls">
+                <button class="mg-rail-btn" type="button" data-rail="${i}" data-dir="-1" aria-label="Lower ${r.name}">−</button>
+                <strong data-val>${fmtV(r.val)}</strong>
+                <button class="mg-rail-btn" type="button" data-rail="${i}" data-dir="1" aria-label="Raise ${r.name}">+</button>
+              </div>
+              <small class="mg-rail-target">target ${fmtV(r.target)} ± ${(r.tol / 10).toFixed(1)}V</small>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <button class="btn btn-mint mg-psu-test" id="mgPsuTest" type="button">Run load test</button>
+      <p class="mg-hint" id="mgPsuHint">Nudge each rail into its green band, then <b>run the load test</b>.</p>
+    </div>`;
+
+  const rig = qs('#mgPsuRig', root), statusEl = qs('#mgPsuStatus', root), hint = qs('#mgPsuHint', root), testBtn = qs('#mgPsuTest', root);
+  const cards = [...root.querySelectorAll('.mg-rail')];
+  const btns = [...root.querySelectorAll('.mg-rail-btn')];
+
+  function quality() { return qualityFromMistakes(mistakes); }
+
+  function updateRail(i) {
+    const r = rails[i], card = cards[i];
+    const diff = r.val - r.target;
+    const state = Math.abs(diff) <= r.tol ? 'good' : diff < 0 ? 'low' : 'high';
+    card.classList.remove('is-good', 'is-low', 'is-high');
+    card.classList.add(`is-${state}`);
+    const stEl = qs('[data-rstate]', card);
+    stEl.textContent = state === 'good' ? 'IN RANGE' : state === 'low' ? 'LOW' : 'HIGH';
+    qs('[data-val]', card).textContent = fmtV(r.val);
+    const pct = Math.max(0, Math.min(100, ((r.val - (r.target - span)) / (2 * span)) * 100));
+    qs('[data-needle]', card).style.left = `${pct}%`;
+  }
+  rails.forEach((_, i) => updateRail(i));
+
+  function adjust(i, dir) {
+    if (finished) return;
+    const r = rails[i];
+    const next = Math.max(r.target - span + step, Math.min(r.target + span - step, r.val + dir * step));
+    if (next === r.val) return;
+    r.val = next;
+    cards[i].classList.remove('is-bad');
+    updateRail(i);
+    playSfx('click');
+  }
+  btns.forEach((b) => b.addEventListener('click', () => adjust(Number(b.dataset.rail), Number(b.dataset.dir))));
+
+  testBtn.addEventListener('click', () => {
+    if (finished) return;
+    attempts++;
+    const bad = rails.map((r, i) => (Math.abs(r.val - r.target) > r.tol ? i : -1)).filter((i) => i >= 0);
+    if (!bad.length) {
+      finished = true;
+      btns.forEach((b) => { b.disabled = true; });
+      testBtn.disabled = true; testBtn.classList.add('is-done');
+      testBtn.textContent = 'Rails stable';
+      statusEl.textContent = 'RAILS STABLE · PASS';
+      statusEl.classList.add('is-good');
+      rig.classList.add('is-stable');
+      hint.innerHTML = '<b>All rails within tolerance.</b> The power supply is ready to go.';
+      const q = quality();
+      playSfx('solderGood');
+      timer = setTimeout(() => {
+        api.finish({ quality: q, elapsed: api.elapsed(), mistakes, stats: [{ label: 'Time', value: fmtTime(api.elapsed()) }, { label: 'Rails', value: '3/3' }, { label: 'Test tries', value: attempts }] });
+      }, 700);
+    } else {
+      mistakes++;
+      playSfx('error');
+      bad.forEach((i) => {
+        cards[i].classList.remove('is-bad'); void cards[i].offsetWidth; cards[i].classList.add('is-bad');
+      });
+      hint.innerHTML = `<b>Load test failed.</b> ${bad.map((i) => rails[i].name).join(', ')} ${bad.length === 1 ? 'is' : 'are'} still out of range — trim and retry.`;
+      api.stars(quality());
+    }
+  });
+
+  return {
+    quality, qualityAtTime() { return quality(); },
+    destroy() { finished = true; clearTimeout(timer); },
+  };
+}
+
+/* ================================================================== */
+/* 11. STICK — fight analog drift and hold the dot in the centre ring  */
+/* ================================================================== */
+function gameStick(root, opts, api) {
+  const tools = opts.toolsLevel || 0;
+  const driftAmp = Math.max(0.17, 0.30 - tools * 0.05);
+  const zoneR = 0.25 + tools * 0.03;
+  const holdTime = tools >= 2 ? 0.9 : tools >= 1 ? 1.05 : 1.25;
+  const t3 = 6.5, t2 = 12;
+  const ph1 = Math.random() * Math.PI * 2, ph2 = Math.random() * Math.PI * 2;
+  let corr = { x: 0, y: 0 }, knob = { x: 0, y: 0 }, keys = {};
+  let dragging = false, finished = false, mistakes = 0, railLatch = false, charge = 0;
+  let raf = 0, lastT = performance.now(), startAt = lastT, timer = null, lastInZone = null, finalQuality = 1;
+
+  root.innerHTML = `
+    <div class="mg-stick-game">
+      <div class="mg-stick-head">
+        <span class="mg-mini-label">ANALOG STICK · HALL CALIBRATION</span>
+        <span class="mg-stick-status" id="mgStickStatus">DRIFT DETECTED</span>
+      </div>
+      <div class="mg-stick-pad" id="mgStickPad" tabindex="0" role="application" aria-label="Drag to recenter the analog stick. Arrow keys or WASD also work." style="--zone:${(zoneR * 84).toFixed(1)}%">
+        <span class="mg-stick-ring" aria-hidden="true"></span>
+        <span class="mg-stick-zone" aria-hidden="true"></span>
+        <span class="mg-stick-cross" aria-hidden="true"></span>
+        <span class="mg-stick-charge" id="mgStickCharge" aria-hidden="true"></span>
+        <span class="mg-stick-dot" id="mgStickDot" aria-hidden="true"></span>
+        <small class="mg-stick-axis ax" aria-hidden="true">X</small>
+        <small class="mg-stick-axis ay" aria-hidden="true">Y</small>
+      </div>
+      <div class="mg-stick-bar"><span id="mgStickFill"></span></div>
+      <p class="mg-hint" id="mgStickHint"><b>Drag on the pad</b> (or use arrow keys) to cancel the drift. Hold the dot inside the centre ring until calibration fills.</p>
+    </div>`;
+
+  const pad = qs('#mgStickPad', root), dot = qs('#mgStickDot', root), chargeEl = qs('#mgStickCharge', root);
+  const fillEl = qs('#mgStickFill', root), statusEl = qs('#mgStickStatus', root), hint = qs('#mgStickHint', root);
+
+  function qualityAtTime() {
+    const e = api.elapsed();
+    const tq = e <= t3 ? 3 : e <= t2 ? 2 : 1;
+    return Math.min(tq, qualityFromMistakes(mistakes));
+  }
+  function quality() { return qualityAtTime(); }
+
+  function setCorrFromEvent(e) {
+    const rect = pad.getBoundingClientRect();
+    const nx = (e.clientX - rect.left - rect.width / 2) / (rect.width / 2);
+    const ny = (e.clientY - rect.top - rect.height / 2) / (rect.height / 2);
+    let l = Math.hypot(nx, ny);
+    if (l > 1) { corr.x = nx / l; corr.y = ny / l; }
+    else { corr.x = nx; corr.y = ny; }
+  }
+  function onDown(e) {
+    if (finished) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    dragging = true;
+    pad.classList.add('is-dragging');
+    try { pad.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    setCorrFromEvent(e);
+    pad.focus({ preventScroll: true });
+  }
+  function onMove(e) {
+    if (finished || !dragging) return;
+    setCorrFromEvent(e);
+  }
+  function onUp() {
+    dragging = false;
+    pad.classList.remove('is-dragging');
+  }
+
+  function loop(now) {
+    if (finished) return;
+    const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now;
+    const t = (now - startAt) / 1000;
+
+    // keyboard correction (also decays when idle so you can't park the stick)
+    let kx = 0, ky = 0;
+    if (keys.ArrowLeft || keys.a) kx -= 1;
+    if (keys.ArrowRight || keys.d) kx += 1;
+    if (keys.ArrowUp || keys.w) ky -= 1;
+    if (keys.ArrowDown || keys.s) ky += 1;
+    if (kx || ky) {
+      const kl = Math.hypot(kx, ky) || 1;
+      corr.x += (kx / kl) * dt * 1.15;
+      corr.y += (ky / kl) * dt * 1.15;
+    } else if (!dragging) {
+      const decay = Math.max(0, 1 - dt * 1.3);
+      corr.x *= decay; corr.y *= decay;
+    }
+    const cl = Math.hypot(corr.x, corr.y);
+    if (cl > 1) { corr.x /= cl; corr.y /= cl; }
+
+    // slow, wandering hardware drift
+    const dx = Math.sin(t * 0.85 + ph1) * driftAmp + Math.sin(t * 0.31 + ph2) * driftAmp * 0.35;
+    const dy = Math.cos(t * 0.95 + ph2) * driftAmp + Math.cos(t * 0.41 + ph1) * driftAmp * 0.35;
+    let tx = corr.x + dx, ty = corr.y + dy;
+    const tl = Math.hypot(tx, ty);
+    if (tl > 1) { tx /= tl; ty /= tl; }
+    knob.x = tx; knob.y = ty;
+    dot.style.left = `${50 + tx * 42}%`;
+    dot.style.top = `${50 + ty * 42}%`;
+
+    const mag = Math.hypot(tx, ty);
+    const inZone = mag <= zoneR;
+    if (inZone) charge = Math.min(1, charge + dt / holdTime);
+    else charge = Math.max(0, charge - dt * 0.55);
+    chargeEl.style.setProperty('--p', charge.toFixed(3));
+    fillEl.style.width = `${charge * 100}%`;
+
+    if (inZone !== lastInZone) {
+      lastInZone = inZone;
+      pad.classList.toggle('is-centred', inZone);
+      statusEl.textContent = inZone ? 'HOLD STEADY' : charge > 0.05 ? 'DRIFTING' : 'DRIFT DETECTED';
+    }
+
+    if (mag > 0.88 && !railLatch) {
+      railLatch = true; mistakes++;
+      pad.classList.remove('is-bad'); void pad.offsetWidth; pad.classList.add('is-bad');
+      playSfx('error');
+      hint.innerHTML = '<b>Hit the rail!</b> Ease the stick back toward the centre ring.';
+      api.stars(qualityAtTime());
+    } else if (mag < 0.6) {
+      railLatch = false;
+    }
+
+    if (charge >= 1) {
+      finished = true;
+      cancelAnimationFrame(raf);
+      finalQuality = qualityAtTime();
+      pad.classList.add('is-calibrated');
+      statusEl.textContent = 'CALIBRATED';
+      hint.innerHTML = '<b>Stick centred.</b> Deadzone and drift are locked in.';
+      playSfx('cleanDone');
+      timer = setTimeout(() => {
+        api.finish({ quality: finalQuality, elapsed: api.elapsed(), mistakes, stats: [{ label: 'Time', value: fmtTime(api.elapsed()) }, { label: 'Drift slips', value: mistakes }] });
+      }, 700);
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+
+  pad.addEventListener('pointerdown', onDown);
+  pad.addEventListener('pointermove', onMove);
+  pad.addEventListener('pointerup', onUp);
+  pad.addEventListener('pointercancel', onUp);
+  pad.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const isTrackedKey = (k) => ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's'].includes(k);
+  const normKey = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+  const onKeyDown = (e) => {
+    const k = normKey(e);
+    if (!isTrackedKey(k)) return;
+    if (finished) return;
+    e.preventDefault();
+    keys[k] = true;
+  };
+  const onKeyUp = (e) => {
+    const k = normKey(e);
+    if (isTrackedKey(k)) keys[k] = false;
+  };
+  const onBlur = () => { keys = {}; dragging = false; pad.classList.remove('is-dragging'); };
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+
+  startAt = performance.now(); lastT = startAt;
+  raf = requestAnimationFrame(loop);
+
+  return {
+    quality, qualityAtTime,
+    destroy() {
+      finished = true; cancelAnimationFrame(raf); clearTimeout(timer);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    },
+  };
+}
+
+const GAMES = {
+  replace: gameReplace, clean: gameClean, solder: gameSolder, flash: gameFlash,
+  fuse: gameFuse, cord: gameCord, switch: gameSwitch, brushes: gameBrushes,
+  gear: gameGear, psu: gamePsu, stick: gameStick,
+};
 
 /* ================================================================== */
 /* Launcher                                                            */
@@ -849,7 +1860,8 @@ export function launchMinigame(opts) {
 
   // build the game after api exists
   try {
-    game = GAMES[def.game](body, { ...opts, def }, api);
+    const starter = GAMES[def.game] || gameReplace;
+    game = starter(body, { ...opts, def }, api);
   } catch (err) {
     console.error('Mini-game failed to start', err);
     api.finish({ quality: 2, elapsed: 0, mistakes: 0, stats: [] });

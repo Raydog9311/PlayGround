@@ -30,6 +30,10 @@ export const PARTS = {
     name: 'Drive gear', price: 16, short: 'Gear', tone: '#b5a5ff',
     desc: 'Plastic and steel gears for mixers, drills and transmissions.',
   },
+  latch: {
+    name: 'Door latch', price: 16, short: 'Latch', tone: '#ffc55c',
+    desc: 'Sturdy latches and strikers for dryers, washers and microwaves.',
+  },
   board: {
     name: 'Control board', price: 38, short: 'Board', tone: '#8fd3ff',
     desc: 'PCBs and timers for microwaves, washers and smart appliances.',
@@ -59,7 +63,7 @@ export const PARTS = {
 export const FAULTS = {
   burnt_fuse: {
     name: 'Burnt fuse', partName: 'Fuse', symptom: 'Dead, no power at all',
-    game: 'replace', part: 'fuse', labor: 18, diff: 1, icon: 'fuse', tone: '#ffd166',
+    game: 'fuse', part: 'fuse', labor: 18, diff: 1, icon: 'fuse', tone: '#ffd166',
     tech: 'Swap the blown cartridge fuse and check the cause.',
     complaints: [
       'It went dead mid-cycle. No lights, no sound, nothing.',
@@ -69,7 +73,7 @@ export const FAULTS = {
   },
   frayed_cord: {
     name: 'Frayed power cord', partName: 'Power cord', symptom: 'Exposed wires, intermittent power',
-    game: 'replace', part: 'cord', labor: 22, diff: 1, icon: 'cord', tone: '#ff9a62',
+    game: 'cord', part: 'cord', labor: 22, diff: 1, icon: 'cord', tone: '#ff9a62',
     tech: 'Cut back the damage and fit a new grounded cord.',
     complaints: [
       'The cord’s chewed up near the plug and sparks when I move it.',
@@ -79,7 +83,7 @@ export const FAULTS = {
   },
   bad_switch: {
     name: 'Faulty switch', partName: 'Toggle switch', symptom: 'Won’t turn on or off',
-    game: 'replace', part: 'switch', labor: 20, diff: 1, icon: 'switch', tone: '#a9b4ff',
+    game: 'switch', part: 'switch', labor: 20, diff: 1, icon: 'switch', tone: '#a9b4ff',
     tech: 'Replace the worn switch and test the click action.',
     complaints: [
       'I have to wiggle the switch ten times before it catches.',
@@ -109,7 +113,7 @@ export const FAULTS = {
   },
   worn_brushes: {
     name: 'Worn motor brushes', partName: 'Motor brushes', symptom: 'Sparking, loss of power',
-    game: 'replace', part: 'brushes', labor: 24, diff: 2, icon: 'brushes', tone: '#ffc55c',
+    game: 'brushes', part: 'brushes', labor: 24, diff: 2, icon: 'brushes', tone: '#ffc55c',
     tech: 'Slide in fresh carbon brushes and seat the springs.',
     complaints: [
       'It sparks at the back and loses speed under load.',
@@ -119,7 +123,7 @@ export const FAULTS = {
   },
   seized_gear: {
     name: 'Seized drive gear', partName: 'Drive gear', symptom: 'Grinding, locked mechanism',
-    game: 'replace', part: 'gear', labor: 28, diff: 2, icon: 'gear', tone: '#b5a5ff',
+    game: 'gear', part: 'gear', labor: 28, diff: 2, icon: 'gear', tone: '#b5a5ff',
     tech: 'Strip the gearbox and fit a fresh drive gear.',
     complaints: [
       'It makes a horrible crunch and the mixer won’t turn.',
@@ -139,7 +143,7 @@ export const FAULTS = {
   },
   door_latch: {
     name: 'Broken door latch', partName: 'Door latch', symptom: 'Won’t start with door closed',
-    game: 'replace', part: 'gear', labor: 16, diff: 1, icon: 'latch', tone: '#ffc55c',
+    game: 'replace', part: 'latch', labor: 16, diff: 1, icon: 'latch', tone: '#ffc55c',
     tech: 'Fit a new latch and striker so the safety switch engages.',
     complaints: [
       'The dryer thinks the door’s open, so it won’t start.',
@@ -159,7 +163,7 @@ export const FAULTS = {
   },
   dead_psu: {
     name: 'Dead power supply', partName: 'Power supply', symptom: 'No lights, won’t POST',
-    game: 'replace', part: 'psu', labor: 34, diff: 3, icon: 'psu', tone: '#ff5e5e',
+    game: 'psu', part: 'psu', labor: 34, diff: 3, icon: 'psu', tone: '#ff5e5e',
     tech: 'Swap the failed PSU and test every voltage rail.',
     complaints: [
       'The PC is completely dead — fans don’t even twitch.',
@@ -199,7 +203,7 @@ export const FAULTS = {
   },
   controller_drift: {
     name: 'Drifting controller', partName: 'Analog stick', symptom: 'Character walks on its own',
-    game: 'replace', part: 'stick', labor: 24, diff: 2, icon: 'stick', tone: '#a9b4ff',
+    game: 'stick', part: 'stick', labor: 24, diff: 2, icon: 'stick', tone: '#a9b4ff',
     tech: 'Fit a fresh hall-effect stick module and recalibrate.',
     complaints: [
       'My character keeps wandering left when I’m not touching it.',
@@ -327,9 +331,15 @@ export const END_MINUTES = 18 * 60;
 export const START_CASH = 40;
 export const START_REP = 2.0;
 
-export const START_PARTS = { fuse: 3, cord: 2, switch: 2, element: 1, motor: 0, brushes: 1, gear: 1, board: 0, valve: 0, psu: 0, cooling: 0, disc: 0, stick: 0 };
+export const START_PARTS = { fuse: 3, cord: 2, switch: 2, element: 1, motor: 0, brushes: 1, gear: 1, latch: 0, board: 0, valve: 0, psu: 0, cooling: 0, disc: 0, stick: 0 };
 
-export const PART_ORDER = ['fuse', 'cord', 'switch', 'element', 'motor', 'brushes', 'gear', 'board', 'valve', 'psu', 'cooling', 'disc', 'stick'];
+export const PART_ORDER = ['fuse', 'cord', 'switch', 'element', 'motor', 'brushes', 'gear', 'latch', 'board', 'valve', 'psu', 'cooling', 'disc', 'stick'];
+
+export const GAME_LABELS = {
+  replace: 'Part swap', clean: 'Deep clean', solder: 'Solder work', flash: 'Firmware flash',
+  fuse: 'Fuse rating check', cord: 'Rewire plug', switch: 'Switch test', brushes: 'Brush service',
+  gear: 'Gear timing', psu: 'Rail calibration', stick: 'Stick calibration',
+};
 
 export const BACKGROUNDS = [
   { id: 'tinkerer', name: 'Self-Taught Tinkerer', desc: 'You took apart your first toaster at nine. You know your way around a bench.', perk: '+1 starting fuse, +1 cord', bonus: { parts: { fuse: 1, cord: 1 } } },

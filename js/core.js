@@ -7,6 +7,7 @@ import {
 import { hashStr } from './art.js';
 import {
   checkUnlocks, customerStoryFor, processStory, STORY_VERSION,
+  STORY_CUSTOMERS, storyCustomerById,
 } from './story.js';
 
 export const SAVE_KEY = 'fixwire_save_v2';
@@ -44,7 +45,13 @@ export const ACTION_LABELS = {
   overheating_cpu: 'Service CPU cooling', dead_disc_drive: 'Replace disc drive', controller_drift: 'Fit analog stick',
   corrupt_os: 'Reflash system',
 };
-export const PART_ICON = { fuse: 'bolt', cord: 'chip', switch: 'target', element: 'flame', motor: 'gear', brushes: 'brush', gear: 'gear', board: 'board', valve: 'drop', psu: 'bolt', cooling: 'fan', disc: 'disc', stick: 'stick' };
+export const PART_ICON = { fuse: 'bolt', cord: 'chip', switch: 'target', element: 'flame', motor: 'gear', brushes: 'brush', gear: 'gear', latch: 'latch', board: 'board', valve: 'drop', psu: 'bolt', cooling: 'fan', disc: 'disc', stick: 'stick' };
+
+// Each customer gets a stable, independent look based on their own seed —
+// never the player's chosen gender.
+export function customerGenderFor(seed) {
+  return Math.abs(hashStr(String(seed ?? 'customer') + 'cg')) % 2 === 0 ? 'male' : 'female';
+}
 
 export let state = null;
 
@@ -109,12 +116,27 @@ export function loadState() {
       meta: { ...base.meta, ...(s.meta || {}) },
       story: { ...base.story, ...(s.story || {}) },
     };
+    st.story.completed = Array.isArray(st.story.completed) ? st.story.completed : [];
+    st.story.devicesFixed = Array.isArray(st.story.devicesFixed) ? st.story.devicesFixed : [];
+    st.story.specialCustomersServed = Array.isArray(st.story.specialCustomersServed) ? st.story.specialCustomersServed : [];
     st.queue = st.queue.filter((t) => t && Array.isArray(t.faults) && DEVICES[t.device]);
     for (const t of st.queue) {
       t.patienceMax = Number(t.patienceMax) || 180;
       t.patience = Number.isFinite(t.patience) ? t.patience : t.patienceMax;
       if (t.patience <= 0) t.patience = 1;
+      t.faults = t.faults
+        .filter((f) => f && FAULTS[f.id])
+        .map((f) => ({ id: f.id, fixed: !!f.fixed, quality: f.fixed ? clamp(Number(f.quality) || 1, 1, 3) : 0 }));
+      if (!t.faults.length) continue;
+      if (!t.customer || typeof t.customer !== 'object') {
+        t.customer = { name: 'Walk-in', seed: hashStr(t.id || 'ticket') };
+      }
+      t.customer.gender = t.customer.gender || customerGenderFor(t.customer.seed);
+      if (typeof t.story !== 'string' || !t.story) t.story = customerStoryFor(t.device);
+      t.special = t.special || null;
+      t.revealed = !!t.revealed;
     }
+    st.queue = st.queue.filter((t) => t.faults && t.faults.length);
     st.staff = (Array.isArray(st.staff) ? st.staff : [])
       .filter((s) => s && STAFF_ROLES[s.roleId])
       .map((s) => ({ ...s, skill: STAFF_ROLES[s.roleId].skill }));
@@ -234,23 +256,51 @@ function pickCustomerName() {
   return pick(free.length ? free : CUSTOMERS);
 }
 
+function pickSpecialCustomer() {
+  const st = state.story || {};
+  if (state.queue.some((t) => t.special)) return null;
+  const served = new Set(st.specialCustomersServed || []);
+  const usedNames = new Set(state.queue.map((t) => t.customer?.name));
+  const available = STORY_CUSTOMERS.filter((c) => {
+    const dev = DEVICES[c.device];
+    return dev && state.totalFixed >= dev.unlockAt && !served.has(c.id) && !usedNames.has(c.name);
+  });
+  if (!available.length) return null;
+  // The first story customer is guaranteed once the shop has found its feet;
+  // after that they drop in occasionally.
+  const noneServed = !(st.specialCustomersServed || []).length;
+  const chance = noneServed ? (state.totalFixed >= 3 ? 1 : 0) : 0.16;
+  if (Math.random() >= chance) return null;
+  return pick(available);
+}
+
 export function makeTicket(overrides = {}) {
-  const deviceId = overrides.device || pickDeviceId();
+  const special = overrides.special === null
+    ? null
+    : overrides.special
+      ? storyCustomerById(overrides.special)
+      : (!overrides.faultIds && !overrides.customerName ? pickSpecialCustomer() : null);
+  const deviceId = special?.device || overrides.device || pickDeviceId();
   const device = DEVICES[deviceId];
-  const faultIds = overrides.faultIds || pickFaultIds(deviceId, chooseFaultCount(state.totalFixed));
+  const faultIds = special?.faults || overrides.faultIds || pickFaultIds(deviceId, chooseFaultCount(state.totalFixed));
   const seq = state.nextSeq++;
-  const customerName = overrides.customerName || pickCustomerName();
+  const customerName = special?.name || overrides.customerName || pickCustomerName();
   const seed = hashStr(customerName) + seq * 7;
-  const model = overrides.model || pick(device.models);
-  const complaints = FAULTS[faultIds[0]].complaints;
-  const quote = complaints[overrides.quoteIdx !== undefined ? overrides.quoteIdx : Math.floor(Math.random() * complaints.length)];
+  const model = special?.model || overrides.model || pick(device.models);
+  let quote;
+  if (special) quote = special.quote;
+  else {
+    const complaints = FAULTS[faultIds[0]].complaints;
+    quote = complaints[overrides.quoteIdx !== undefined ? overrides.quoteIdx : Math.floor(Math.random() * complaints.length)];
+  }
   const n = faultIds.length;
   const comfort = state.upgrades.comfort || 0, counter = state.upgrades.counter || 0;
-  const patienceMax = overrides.patience || Math.round(128 + 40 * n + 35 * comfort + 18 * counter + Math.random() * 22);
+  const patienceMax = special?.patience || overrides.patience || Math.round(128 + 40 * n + 35 * comfort + 18 * counter + Math.random() * 22);
   return {
     id: `t-${seq}`, no: String(seq), seq, device: deviceId, model,
-    customer: { name: customerName, seed }, quote,
-    story: customerStoryFor(deviceId),
+    customer: { name: customerName, seed, gender: customerGenderFor(seed) }, quote,
+    story: special?.story || customerStoryFor(deviceId),
+    special: special ? special.id : null,
     faults: faultIds.map((id) => ({ id, fixed: false, quality: 0 })),
     revealed: false, patience: patienceMax, patienceMax,
   };
@@ -349,6 +399,10 @@ export function applyDelivery(ticket) {
   if (!st.devicesFixed.includes(ticket.device)) st.devicesFixed.push(ticket.device);
   st.customersServed = (st.customersServed || 0) + 1;
   st.peakDayFixed = Math.max(st.peakDayFixed || 0, state.today.fixed);
+  if (ticket.special) {
+    st.specialCustomersServed = st.specialCustomersServed || [];
+    if (!st.specialCustomersServed.includes(ticket.special)) st.specialCustomersServed.push(ticket.special);
+  }
   const storyResult = processStory(state);
   for (const r of storyResult.rewards) {
     if (r.kind === 'cash') { state.cash += r.amount; state.totalEarned += r.amount; }
@@ -368,6 +422,7 @@ export function applyDelivery(ticket) {
     topRankReached: rankBefore < RANKS.length - 1 && rankAfter >= RANKS.length - 1,
     rankName: RANKS[rankAfter].name,
     repBefore, repAfter: state.reputation, cashAfter: state.cash,
+    special: ticket.special || null,
     story: { newlyCompleted: storyResult.newlyCompleted },
   };
 }
@@ -493,18 +548,27 @@ export function endDayState() {
   const wages = staffWagesTotal();
   const staffOutput = staffOutputFor(t.fixed);
   const rolled = state.queue.length;
-  const earnedBeforeRent = t.invoice + t.tips + t.bonus + staffOutput.revenue;
   const cashBefore = state.cash;
   state.cash += staffOutput.revenue;
   state.totalEarned += staffOutput.revenue;
   state.cash -= rent + wages;
-  // Story: a clean close (no walk-outs) unlocks the Quiet Day mission.
+  // Story: a clean close (no walk-outs) unlocks the Quiet Day mission, and
+  // any mission unlocked by closing time is scored right now rather than
+  // waiting for the next delivery.
   const st = state.story || {};
   st.closedClean = t.lost === 0;
+  const storyResult = processStory(state);
+  let storyCash = 0;
+  for (const r of storyResult.rewards) {
+    if (r.kind === 'cash') { storyCash += r.amount; state.cash += r.amount; state.totalEarned += r.amount; }
+    else if (r.kind === 'part') { state.parts[r.part] = (state.parts[r.part] || 0) + r.n; }
+  }
+  const earnedBeforeRent = t.invoice + t.tips + t.bonus + staffOutput.revenue + storyCash;
   const summary = {
     day: state.day, fixed: t.fixed, perfect: t.perfect, lost: t.lost, rolled,
     invoice: t.invoice, tips: t.tips, bonus: t.bonus, spent: t.spent, rent, wages, staffOutput,
-    earned: earnedBeforeRent, net: earnedBeforeRent - rent - wages,
+    storyCash, story: { newlyCompleted: storyResult.newlyCompleted },
+    earned: earnedBeforeRent, net: earnedBeforeRent - t.spent - rent - wages,
     cashBefore, cashAfter: state.cash,
     repStart: t.repStart, repEnd: state.reputation,
     goalMet: t.fixed >= GOAL_TARGET,
