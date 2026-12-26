@@ -1828,6 +1828,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   };
 
   const activeCustomer = () => state.customers[0] || null;
+  const buildHasParts = () => !!state && CATS.some(cat => !!state.build[cat]);
   const arrivalGap = () => 14 * Math.pow(0.92, state.upgrades.sign);
 
   function spawnCustomer() {
@@ -1925,7 +1926,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   }
 
   function tick(dt) {
-    if (!state || state.phase !== 'open' || ui.overlay || ui.tab !== 'shop') return;
+    if (!state || state.phase !== 'open' || ui.overlay || ui.tab !== 'shop' || buildHasParts()) return;
 
     state.timeLeft -= dt;
     if (state.timeLeft <= 0) {
@@ -3296,7 +3297,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     if (timerLabel && timerText && timerFill && hudTimer) {
       let label, sec, pct, urgent = false;
       if (open) {
-        const paused = !!ui.overlay || ui.tab !== 'shop';
+        const paused = !!ui.overlay || ui.tab !== 'shop' || buildHasParts();
         label = paused ? 'PAUSED' : 'OPEN';
         sec = state.timeLeft;
         pct = clamp((sec / DAY_LENGTH) * 100, 0, 100);
