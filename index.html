@@ -177,7 +177,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
 
 /* ============ TAB BAR ============ */
 .tabbar{
-  flex-shrink:0; display:grid; grid-template-columns:repeat(3,1fr); gap:4px;
+  flex-shrink:0; display:grid; grid-template-columns:repeat(4,1fr); gap:4px;
   padding:7px 10px calc(8px + var(--safe-bottom));
   background:rgba(7,11,20,.94); border-top:1px solid var(--line);
   backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
@@ -728,6 +728,31 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
 .foot-note.is-bad{background:rgba(255,93,108,.12); border:1px solid rgba(255,93,108,.28); color:#ffb4bc}
 .foot-note.is-ok{background:rgba(200,245,96,.09); border:1px solid rgba(200,245,96,.2); color:#dbefb4}
 .sheet-foot .btn-back{min-height:40px; font-size:12px}
+
+/* ============ CONTRACTS ============ */
+.contract-list{display:flex; flex-direction:column; gap:10px}
+.contract-active{padding:12px; display:flex; flex-direction:column; gap:9px}
+.contract-active-head{display:flex; align-items:center; gap:10px}
+.contract-active-head > *:first-child{flex-shrink:0; width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:rgba(200,245,96,.13); color:var(--lime); border:1px solid rgba(200,245,96,.24)}
+.contract-active-head > *:first-child .ic{width:20px; height:20px}
+.contract-active-head > div{flex:1; min-width:0}
+.contract-active-head strong{display:block; font-size:13.5px; font-weight:900; line-height:1.2}
+.contract-active-head small{display:block; font-size:10px; color:var(--muted); line-height:1.35}
+.contract-progress-bar{height:8px; border-radius:99px; background:rgba(255,255,255,.09); overflow:hidden}
+.contract-progress-bar i{display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--lime),#8fe8c2)}
+.contract-offer{padding:10px; display:flex; flex-direction:column; gap:8px}
+.contract-offer-top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.contract-chip{display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; font-size:9px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; border:1px solid; line-height:1}
+.contract-chip .ic{width:14px; height:14px}
+.contract-deadline{font-size:9px; font-weight:900; color:var(--muted2); white-space:nowrap; background:rgba(255,255,255,.05); padding:2px 7px; border-radius:7px; border:1px solid var(--line)}
+.contract-offer-copy{flex:1; min-width:0}
+.contract-offer-copy strong{display:block; font-size:13px; font-weight:900; line-height:1.2}
+.contract-offer-copy small{display:block; font-size:10.5px; color:var(--muted); line-height:1.35}
+.contract-offer-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
+.contract-bonus{font-size:10px; font-weight:900; color:var(--lime); white-space:nowrap}
+.contract-offer-btns{display:flex; gap:7px; flex-shrink:0}
+.contract-note{font-size:9.5px; font-weight:700; color:var(--muted2); margin-top:2px; line-height:1.35}
+.btn-disabled{opacity:.5; cursor:not-allowed; pointer-events:none}
 /* ============ DAY SUMMARY ============ */
 .sheet--summary{max-height:93dvh}
 .summary-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch}
@@ -971,6 +996,10 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
       <span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-wrench"></use></svg></span>
       <span>Upgrades</span>
     </button>
+    <button type="button" class="tab" data-action="tab" data-tab="contracts" aria-label="Contracts">
+      <span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg></span>
+      <span>Contracts</span>
+    </button>
   </nav>
 
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
@@ -1093,6 +1122,54 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     '4K':    { factor: 2.05, relief: 1.10 },
   };
   const RES_KEYS = Object.keys(RES);
+
+  /* ---------- Contract types ---------- */
+  const CONTRACT_TYPES = [
+    { key: 'school',   name: 'School PCs',   icon: 'users',   color: '#5bd9f5' },
+    { key: 'streamer', name: 'Streamer Rig', icon: 'play',    color: '#ff7eb6' },
+    { key: 'esports',  name: 'Esports Team', icon: 'trophy',  color: '#c8f560' },
+    { key: 'office',   name: 'Office Order', icon: 'store',   color: '#b59cff' },
+  ];
+  const CONTRACT_TYPE_BY_KEY = {};
+  CONTRACT_TYPES.forEach(t => { CONTRACT_TYPE_BY_KEY[t.key] = t; });
+
+  const CONTRACT_CLIENTS = {
+    school: ['Greenwood High', 'Riverside School', 'Oakwood Academy', 'Pinecrest Prep', 'Maple Elementary'],
+    streamer: ['Streamer Luna', 'Streamer Nova', 'Streamer Kai', 'Streamer Jade', 'Streamer Rio'],
+    esports: ['Team Apex', 'Team Nova', 'Team Rogue', 'Team Zenith', 'Team Flux'],
+    office: ['Northgate Office', 'Meridian Corp', 'Summit LLC', 'Pinnacle Co', 'Crestwood Office'],
+  };
+
+  function contractTarget(gameKey, resKey, fps) {
+    return Math.ceil(fps * RES[resKey].factor * GAMES_BY_KEY[gameKey].factor);
+  }
+
+  function makeContractOffers(day, rep) {
+    const offers = [];
+    for (let i = 0; i < 3; i++) {
+      const type = randPick(CONTRACT_TYPES);
+      const clients = CONTRACT_CLIENTS[type.key];
+      const client = randPick(clients);
+      const game = randPick(GAMES);
+      const resKey = randPick(RES_KEYS);
+      const fpsPool = day <= 2 ? [45, 60, 75] : [60, 75, 90, 120];
+      const fps = randPick(fpsPool);
+      const dayScale = Math.min(1, 0.4 + (day - 1) * 0.055);
+      const target = Math.ceil(contractTarget(game.key, resKey, fps) * dayScale);
+      const minCost = solveMinCost(target, resKey) || target;
+      const budgetPerPC = r5(Math.max(minCost * 2.25, minCost + 60));
+      const pcCount = 2 + Math.floor(Math.random() * 5);
+      const deadlineDay = day + 2 + Math.floor(Math.random() * 4);
+      const bonus = r5(pcCount * (40 + day * 12));
+      offers.push({
+        id: `ct${day}-${i}`,
+        client, type: type.key, typeName: type.name, typeIcon: type.icon, typeColor: type.color,
+        pcCount, budgetPerPC, gameKey: game.key, resKey, fps, target,
+        deadlineDay, bonus,
+      });
+    }
+    return offers;
+  }
 
   const QUIPS = {
     indie: [
@@ -1589,6 +1666,8 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
       upgrades: { bench: 0, sign: 0, counter: 0, staff: 0 },
       inventory: [],
       deals: [],
+      contracts: [],
+      activeContract: null,
       goal: makeGoal(1),
       phase: 'prep',
       timeLeft: DAY_LENGTH,
@@ -1601,6 +1680,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
       uidSeq: 0,
     };
     s.deals = makeDeals(1, 0, 0);
+    s.contracts = makeContractOffers(1, 0);
     return s;
   }
 
@@ -1639,6 +1719,26 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
       out.push({ id, partId: d.partId, price, was, bought: !!d.bought });
     }
     return out;
+  }
+
+  function sanitizeContract(raw, day) {
+    if (!raw || typeof raw !== 'object') return null;
+    const t = CONTRACT_TYPE_BY_KEY[raw.type];
+    if (!t) return null;
+    const clients = CONTRACT_CLIENTS[raw.type] || [];
+    return {
+      id: String(raw.id || `ct${day}-${Math.floor(Math.random() * 9999)}`),
+      client: String(raw.client || clients[0] || 'Client').slice(0, 30),
+      type: raw.type, typeName: t.name, typeIcon: t.icon, typeColor: t.color,
+      pcCount: clampInt(raw.pcCount, 1, 20),
+      budgetPerPC: Math.max(1, Math.round(Number(raw.budgetPerPC) || 0)),
+      gameKey: raw.gameKey && GAMES_BY_KEY[raw.gameKey] ? raw.gameKey : GAMES[0].key,
+      resKey: raw.resKey && RES[raw.resKey] ? raw.resKey : '1080p',
+      fps: clampInt(raw.fps, 30, 240),
+      target: Math.max(1, Math.round(Number(raw.target) || 1)),
+      deadlineDay: Math.max(1, Math.round(Number(raw.deadlineDay) || day + 3)),
+      bonus: Math.max(0, Math.round(Number(raw.bonus) || 0)),
+    };
   }
 
   function sanitizeCustomer(c, idx) {
@@ -1801,6 +1901,24 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
       // customers whose patience expired while away will leave on the first tick
     }
     if (s.cash < 0) s.cash = 0;
+
+    // Contracts
+    if (Array.isArray(s.contracts)) {
+      s.contracts = s.contracts.map(c => sanitizeContract(c, s.day)).filter(Boolean);
+    } else {
+      s.contracts = makeContractOffers(s.day, s.rep);
+    }
+    if (s.activeContract && typeof s.activeContract === 'object') {
+      const ac = sanitizeContract(s.activeContract, s.day);
+      if (ac) {
+        s.activeContract = { ...ac, progress: clampInt(s.activeContract.progress, 0, ac.pcCount) };
+      } else {
+        s.activeContract = null;
+      }
+    } else {
+      s.activeContract = null;
+    }
+
     return s;
   }
 
@@ -1820,6 +1938,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   const ui = {
     tab: 'shop',
     overlay: null,       // { type:'picker'|'review'|'summary'|'help'|'reset', ... }
+    contractMode: null,  // true while building a contract PC
     lastFocus: null,
     prevCash: null,
     lastFrame: 0,
@@ -1829,6 +1948,11 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
 
   const activeCustomer = () => state.customers[0] || null;
   const buildHasParts = () => !!state && CATS.some(cat => !!state.build[cat]);
+  const contractCustomer = () => {
+    const k = state.activeContract;
+    if (!k) return null;
+    return { target: k.target, budget: k.budgetPerPC, resKey: k.resKey, gameKey: k.gameKey, name: k.client };
+  };
   const arrivalGap = () => 14 * Math.pow(0.92, state.upgrades.sign);
 
   function spawnCustomer() {
@@ -1867,6 +1991,16 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   }
 
   function endDay() {
+    // Contract deadline: missing the deadline forfeits only the bonus, never blocks normal customers.
+    const k = state.activeContract;
+    if (k && state.day >= k.deadlineDay && k.progress < k.pcCount) {
+      state.activeContract = null;
+      showToast({
+        type: 'warn', icon: 'clock',
+        title: `Contract expired: ${esc(k.client)}`,
+        text: `Missed the Day ${k.deadlineDay} deadline. Bonus ${fmt$(k.bonus)} forfeited. Normal customers are unaffected.`,
+      });
+    }
     const t = state.today;
     const goalMet = t.served >= state.goal.served && t.profit >= state.goal.earn;
     const bonus = goalMet ? goalBonusNow() : 0;
@@ -1906,6 +2040,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     state.day += 1;
     state.goal = makeGoal(state.day);
     state.deals = makeDeals(state.day, state.rep, state.upgrades.sign);
+    state.contracts = makeContractOffers(state.day, state.rep);
     state.phase = 'prep';
     state.timeLeft = DAY_LENGTH;
     state.customers = [];
@@ -2092,6 +2227,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   function clearPart(cat) {
     if (!CATS.includes(cat)) return;
     state.build[cat] = null;
+    if (ui.contractMode) ui.contractMode = null;
     closeOverlay(false);
     saveState();
     renderScreen(true);
@@ -2100,8 +2236,10 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   }
 
   function confirmSale() {
+    if (state.phase !== 'open') return;
+    if (ui.contractMode) return confirmContractPC();
     const c = activeCustomer();
-    if (!c || state.phase !== 'open') return;
+    if (!c) return;
     const a = analyze(state.build, c);
     if (!a.all || !a.canConfirm) {
       showToast({
@@ -2154,6 +2292,79 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
       type: tone, icon: a.good ? 'check' : 'cart',
       title: `${headline}! ${esc(c.name)} paid <b>${fmt$(a.sale + a.tip)}</b>`,
       text: `${tipText} · ${repText}${flagText}${a.bottleneck ? ' · bottleneck' : ''}`,
+    });
+  }
+
+  function acceptContract(id) {
+    if (state.activeContract) return;
+    const offer = state.contracts.find(o => o.id === id);
+    if (!offer) return;
+    state.activeContract = { ...offer, progress: 0, startedDay: state.day };
+    state.contracts = state.contracts.filter(o => o.id !== id);
+    saveState();
+    renderScreen(false);
+    updateChrome();
+    renderDock();
+    showToast({
+      type: 'success', icon: 'box',
+      title: `Contract accepted: ${esc(offer.client)}`,
+      text: `Build ${offer.pcCount} PCs by Day ${offer.deadlineDay} for ${fmt$(offer.bonus)} bonus.`,
+    });
+  }
+
+  function skipContract(id) {
+    state.contracts = state.contracts.filter(o => o.id !== id);
+    saveState();
+    renderScreen(false);
+    updateChrome();
+    showToast({ type: 'info', icon: 'x', title: 'Contract skipped', text: 'New offers appear each morning.' });
+  }
+
+  function confirmContractPC() {
+    const k = state.activeContract;
+    if (!k || ui.contractMode !== true) return;
+    const fake = { target: k.target, budget: k.budgetPerPC, resKey: k.resKey, gameKey: k.gameKey, name: k.client };
+    const a = analyze(state.build, fake);
+    if (!a.all) {
+      showToast({ type: 'warn', icon: 'alert', title: 'Not ready to build', text: 'Pick all five parts first.' });
+      return;
+    }
+    if (!a.targetMet) {
+      showToast({ type: 'warn', icon: 'alert', title: 'Below contract target', text: `Score ${a.score} is below the ${k.target} target.` });
+      return;
+    }
+    if (!a.canConfirm) {
+      showToast({ type: 'warn', icon: 'alert', title: 'Not ready to build', text: (a.reasons && a.reasons[0]) || 'Fix the build first.' });
+      return;
+    }
+    for (const cat of CATS) {
+      const slot = state.build[cat];
+      if (slot && slot.invUid) state.inventory = state.inventory.filter(i => i.uid !== slot.invUid);
+    }
+    state.cash = state.cash - a.cost + a.sale;
+    state.today.partsCost += a.cost;
+    state.today.revenue += a.sale;
+    state.today.profit += a.sale - a.cost;
+    k.progress += 1;
+    const done = k.progress >= k.pcCount;
+    let repGain = 0;
+    if (done) {
+      state.cash += k.bonus;
+      repGain = Math.max(1, Math.floor(k.pcCount / 2));
+      state.rep += repGain;
+      state.activeContract = null;
+    }
+    state.build = emptyBuild();
+    ui.contractMode = null;
+    closeOverlay(false);
+    renderScreen(false);
+    updateChrome();
+    renderDock();
+    saveState();
+    showToast({
+      type: 'success', icon: done ? 'trophy' : 'check',
+      title: done ? `Contract complete: ${esc(k.client)}` : 'Contract PC built',
+      text: done ? `Paid ${fmt$(a.sale)} + ${fmt$(k.bonus)} bonus, +${repGain} rep.` : `Paid ${fmt$(a.sale)}. ${k.progress}/${k.pcCount} PCs.`,
     });
   }
 
@@ -2465,6 +2676,27 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     </button>`;
   }
 
+  function contractShopSection() {
+    const k = state.activeContract;
+    if (!k) return '';
+    const pct = clamp((k.progress / Math.max(1, k.pcCount)) * 100, 0, 100);
+    if (ui.contractMode) {
+      return `<section class="contract-active card">
+        <div class="contract-active-head">${ic(k.typeIcon)}
+          <div><strong>${esc(k.client)}</strong><small>${k.typeName} · ${k.progress}/${k.pcCount} PCs · building contract PC</small></div>
+        </div>
+        <div class="contract-progress-bar"><i style="width:${pct}%"></i></div>
+      </section>`;
+    }
+    return `<section class="contract-active card">
+      <div class="contract-active-head">${ic(k.typeIcon)}
+        <div><strong>${esc(k.client)}</strong><small>${k.typeName} · ${k.progress}/${k.pcCount} PCs · Deadline Day ${k.deadlineDay} · Bonus ${fmt$(k.bonus)}</small></div>
+      </div>
+      <div class="contract-progress-bar"><i style="width:${pct}%"></i></div>
+      <button type="button" class="btn btn-primary" data-action="build-contract-pc">${ic('plus')} Build contract PC <span>(${k.pcCount - k.progress} left)</span></button>
+    </section>`;
+  }
+
   function openShopHTML() {
     const c = activeCustomer();
     const goal = state.goal;
@@ -2479,6 +2711,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     if (!c) {
       return `<div class="screen">
         ${goalBar}
+        ${contractShopSection()}
         ${queueHTML()}
         ${emptyCounterHTML()}
       </div>`;
@@ -2500,6 +2733,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
 
     return `<div class="screen">
       ${goalBar}
+      ${contractShopSection()}
       ${queueHTML()}
       ${customerCardHTML(c)}
       <div class="build-block">
@@ -2672,6 +2906,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     let html;
     if (ui.tab === 'deals') html = dealsHTML();
     else if (ui.tab === 'upgrades') html = upgradesHTML();
+    else if (ui.tab === 'contracts') html = contractsHTML();
     else if (state.phase === 'prep') html = prepHTML();
     else if (state.phase === 'open') html = openShopHTML();
     else html = closedHTML();
@@ -2682,6 +2917,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   function clearBuild() {
     if (!state || state.phase !== 'open') return;
     state.build = emptyBuild();
+    if (ui.contractMode) ui.contractMode = null;
     saveState();
     renderScreen(true);
     updateChrome();
@@ -2722,7 +2958,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   }
 
   function pickerSummaryHTML(cat, preview) {
-    const c = activeCustomer();
+    const c = ui.contractMode ? contractCustomer() : activeCustomer();
     if (!c) return '';
     const build = preview
       ? buildWithPick(cat, preview.partId, preview.invUid || null)
@@ -2914,11 +3150,12 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   }
 
   function reviewHTML() {
-    const c = activeCustomer();
+    const c = ui.contractMode ? contractCustomer() : activeCustomer();
     if (!c) return '';
     const a = analyze(state.build, c);
     if (!a.all) return '';
     const g = GAMES_BY_KEY[c.gameKey];
+    const isContract = !!ui.contractMode;
     const m = mods();
     const loadW = a.cpu.tdp + a.gpu.tdp + 55;
     const barPct = clamp((a.score / a.target) * 100, 0, 100);
@@ -3027,7 +3264,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
       <div class="sheet-head">
         <div class="head-ico">${ic('cart')}</div>
         <div class="sheet-head-copy">
-          <h2>Build review</h2>
+          <h2>${isContract ? 'Contract PC review' : 'Build review'}</h2>
           <p>${esc(c.name)} · ${esc(g.name)} · ${esc(c.resKey)} @ ${c.fps} FPS</p>
         </div>
         <button type="button" class="sheet-close" data-action="close-overlay" aria-label="Back to workbench">${ic('x')}</button>
@@ -3116,6 +3353,66 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
       <div class="sheet-foot">
         <button type="button" class="btn btn-primary" data-action="next-day">${ic('arrow')} Start Day ${s.day + 1}</button>
       </div>`;
+  }
+
+  function contractBadge(typeKey) {
+    const t = CONTRACT_TYPE_BY_KEY[typeKey];
+    if (!t) return '';
+    return `<span class="contract-chip" style="background:rgba(${t.color.replace('#','').match(/.{2}/g).map(Number).join(',')},.12); color:${t.color}; border-color:rgba(${t.color.replace('#','').match(/.{2}/g).map(Number).join(',')},.28)">${ic(t.icon)} ${esc(t.name)}</span>`;
+  }
+
+  function contractsHTML() {
+    const k = state.activeContract;
+    let active = '';
+    if (k) {
+      const pct = clamp((k.progress / Math.max(1, k.pcCount)) * 100, 0, 100);
+      active = `<section class="contract-active card">
+        <div class="contract-active-head">${ic(k.typeIcon)}
+          <div>
+            <strong>${esc(k.client)}</strong>
+            <small>${k.typeName} · ${k.progress}/${k.pcCount} PCs · Deadline Day ${k.deadlineDay} · Bonus ${fmt$(k.bonus)}</small>
+          </div>
+        </div>
+        <div class="contract-progress-bar"><i style="width:${pct}%"></i></div>
+        ${k.progress < k.pcCount
+          ? `<button type="button" class="btn btn-primary" data-action="build-contract-pc">${ic('plus')} Build contract PC <span>(${k.pcCount - k.progress} left)</span></button>`
+          : `<span class="micro">All PCs built — bonus and reputation paid.</span>`}
+      </section>`;
+    }
+    return `<div class="screen">
+      <div class="tab-head">
+        <div>
+          <span class="eyebrow">Contracts</span>
+          <h2>Contracts</h2>
+          <p>Accept one contract at a time. Build each PC with the normal picker and finish before the deadline to earn the bonus. Missing the deadline forfeits only the bonus.</p>
+        </div>
+      </div>
+      ${active}
+      <div class="contract-list">
+        ${state.contracts.length
+          ? state.contracts.map(o => {
+              const affordable = state.cash - o.budgetPerPC >= RESERVE;
+              return `<article class="contract-offer card">
+                <div class="contract-offer-top">${contractBadge(o.type)}
+                  <span class="contract-deadline">Day ${o.deadlineDay}</span>
+                </div>
+                <div class="contract-offer-copy">
+                  <strong>${esc(o.client)}</strong>
+                  <small>${o.pcCount} PCs · ${fmt$(o.budgetPerPC)} per PC · ${esc(GAMES_BY_KEY[o.gameKey].name)} · ${esc(o.resKey)} @ ${o.fps} FPS · target ${o.target}</small>
+                </div>
+                <div class="contract-offer-foot">
+                  <span class="contract-bonus">+${fmt$(o.bonus)} bonus</span>
+                  <div class="contract-offer-btns">
+                    <button type="button" class="btn btn-sm ${state.activeContract ? 'btn-disabled' : 'btn-primary'}" data-action="accept-contract" data-id="${esc(o.id)}" ${state.activeContract ? 'disabled' : ''}>${ic('box')} Accept</button>
+                    <button type="button" class="btn btn-sm btn-ghost" data-action="skip-contract" data-id="${esc(o.id)}">${ic('x')} Skip</button>
+                  </div>
+                </div>
+                <div class="contract-note">${state.activeContract ? 'Finish your active contract before accepting another.' : affordable ? `Pays ${fmt$(o.budgetPerPC)} per PC + ${fmt$(o.bonus)} completion bonus` : `Keep ${fmt$(RESERVE)} float · need ${fmt$(o.budgetPerPC + RESERVE)}`}</div>
+              </article>`;
+            }).join('')
+          : `<div class="empty-shelf"><span class="slot-ico">${ic('box')}</span><strong>No contracts today</strong><p>New offers appear each morning.</p></div>`}
+      </div>
+    </div>`;
   }
 
   function helpHTML() {
@@ -3242,7 +3539,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
      ====================================================================== */
   function setTab(tab) {
     if (!state || ui.overlay) return;
-    if (!['shop', 'deals', 'upgrades'].includes(tab)) return;
+    if (!['shop', 'deals', 'upgrades', 'contracts'].includes(tab)) return;
     ui.tab = tab;
     renderScreen(false);
     updateChrome();
@@ -3360,7 +3657,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   function renderDock() {
     const dock = $('#dock');
     if (!dock) return;
-    const c = activeCustomer();
+    const c = ui.contractMode ? contractCustomer() : activeCustomer();
     if (!state || state.phase !== 'open' || ui.tab !== 'shop' || !c) {
       dock.hidden = true;
       dock.innerHTML = '';
@@ -3447,6 +3744,22 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
         break;
       case 'buy-upgrade':
         buyUpgrade(target.dataset.key);
+        break;
+      case 'accept-contract':
+        acceptContract(target.dataset.id);
+        break;
+      case 'skip-contract':
+        skipContract(target.dataset.id);
+        break;
+      case 'build-contract-pc':
+        if (!state.activeContract || ui.contractMode) return;
+        ui.contractMode = true;
+        state.build = emptyBuild();
+        saveState();
+        renderScreen(true);
+        updateChrome();
+        renderDock();
+        openOverlay('picker', { cat: 'cpu' });
         break;
       case 'close-overlay':
         closeOverlay(true);
