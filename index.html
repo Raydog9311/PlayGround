@@ -600,10 +600,55 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
 .part-price strong{font-family:var(--mono); font-size:13px; font-weight:700; line-height:1.2; white-space:nowrap}
 .part-price small{font-size:9px; font-weight:700; color:var(--muted2); white-space:nowrap; line-height:1.2}
 .part-price.is-owned strong{font-family:var(--font); font-size:9px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; color:var(--lime); background:rgba(200,245,96,.13); padding:4px 6px; border-radius:7px}
+.part-row.is-incompatible{border-color:rgba(255,93,108,.46); background:rgba(255,93,108,.065); cursor:not-allowed}
+.part-row.is-incompatible:hover{border-color:rgba(255,93,108,.58); background:rgba(255,93,108,.08)}
+.part-row.is-incompatible:active{transform:none}
+.part-row.is-incompatible .slot-ico{opacity:.72}
+.part-row.is-incompatible .part-check{border-color:rgba(255,93,108,.78); background:rgba(255,93,108,.13); color:#ff8f99}
+.part-warn{
+  display:flex; align-items:flex-start; gap:4px; margin-top:3px; padding:4px 6px; border-radius:8px;
+  background:rgba(255,93,108,.15); border:1px solid rgba(255,93,108,.42);
+  color:#ffb8bf; font-size:9.5px; font-weight:900; line-height:1.35;
+}
+.part-warn + .part-warn{margin-top:2px}
+.part-warn .ic{width:12px; height:12px; flex-shrink:0; margin-top:1px; color:#ff8f99; stroke-width:2.6}
+.part-warn span{flex:1; min-width:0; overflow-wrap:anywhere}
 .part-check{width:21px; height:21px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; border:2px solid rgba(255,255,255,.2); color:#101806}
 .part-check .ic{width:12px; height:12px; stroke-width:3.2}
 .part-row.is-selected .part-check{background:var(--lime); border-color:var(--lime)}
 .picker-empty{font-size:11.5px; line-height:1.45; color:var(--muted); font-weight:600; padding:10px 12px; border-radius:14px; background:rgba(10,16,29,.5); border:1px dashed rgba(255,255,255,.16)}
+
+/* Sticky live summary pinned to the top of every part picker */
+.picker-summary{
+  flex-shrink:0; position:relative; z-index:2; padding:7px 14px 9px;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(14,22,39,.99) 0%,rgba(11,18,32,.97) 100%);
+  box-shadow:0 12px 20px -18px rgba(0,0,0,.95);
+}
+.picker-summary-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:5px; min-height:11px}
+.picker-summary-head > span:first-child{font-size:8px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--muted2); line-height:1.25}
+.picker-preview-name{
+  margin-left:auto; text-align:right; font-size:8.5px; font-weight:900; line-height:1.25;
+  letter-spacing:.015em; color:var(--cyan); overflow-wrap:anywhere;
+}
+.picker-preview-name.is-current{color:var(--muted)}
+.picker-summary-grid{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px}
+.sum-tile{
+  grid-column:span 2; min-width:0; padding:5px 6px 6px; border-radius:11px;
+  background:rgba(255,255,255,.045); border:1px solid var(--line);
+  display:flex; flex-direction:column; gap:1px;
+}
+.sum-tile.is-span4{grid-column:span 4}
+.sum-tile small{display:block; font-size:7.5px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; color:var(--muted2); line-height:1.2; overflow-wrap:anywhere}
+.sum-tile strong{display:block; font-family:var(--mono); font-size:12.5px; font-weight:700; line-height:1.2; letter-spacing:-.02em; color:var(--text); overflow-wrap:anywhere}
+.sum-tile em{display:block; font-style:normal; font-size:8px; font-weight:800; line-height:1.2; color:var(--muted); overflow-wrap:anywhere}
+.sum-tile.is-good{border-color:rgba(200,245,96,.26); background:rgba(200,245,96,.065)}
+.sum-tile.is-good strong{color:var(--lime)}
+.sum-tile.is-warn{border-color:rgba(255,138,76,.32); background:rgba(255,138,76,.075)}
+.sum-tile.is-warn strong{color:#ffb482}
+.sum-tile.is-bad{border-color:rgba(255,93,108,.42); background:rgba(255,93,108,.095)}
+.sum-tile.is-bad strong{color:#ff8f99}
+.picker-foot{gap:7px}
 
 /* ============ REVIEW SHEET ============ */
 .review-hero{
@@ -1410,6 +1455,128 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     };
   }
 
+  /* ---------- Picker preview + part compatibility ---------- */
+  function cloneBuild(build) {
+    const out = emptyBuild();
+    for (const cat of CATS) {
+      const slot = build && build[cat];
+      if (slot && slot.partId) out[cat] = { partId: slot.partId, invUid: slot.invUid || null };
+    }
+    return out;
+  }
+
+  function buildWithPick(cat, partId, invUid) {
+    const out = cloneBuild(state.build);
+    if (cat) out[cat] = partId ? { partId, invUid: invUid || null } : null;
+    return out;
+  }
+
+  function resolveBuildParts(build) {
+    const b = build || emptyBuild();
+    const slots = {};
+    const missing = [];
+    let cost = 0, ownedSavings = 0, all = true;
+    for (const cat of CATS) {
+      const slot = b[cat];
+      if (!slot || !slot.partId) { all = false; missing.push(cat); continue; }
+      const info = PART_INDEX[slot.partId];
+      if (!info || info.cat !== cat) { all = false; missing.push(cat); continue; }
+      let inv = null;
+      if (slot.invUid) {
+        inv = state.inventory.find(i => i.uid === slot.invUid && i.partId === slot.partId && i.cat === cat);
+        if (!inv) { all = false; missing.push(cat); continue; }
+      }
+      const part = info.part;
+      slots[cat] = { part, inv, owned: !!inv, price: inv ? 0 : part.price };
+      cost += inv ? 0 : part.price;
+      if (inv) ownedSavings += part.price;
+    }
+    return { slots, missing, cost, ownedSavings, all };
+  }
+
+  function pickCompatibility(cat, partId, invUid) {
+    const r = resolveBuildParts(buildWithPick(cat, partId, invUid));
+    const chosen = r.slots[cat];
+    if (!chosen || chosen.part.id !== partId) return { ok: false, warnings: ['This part is no longer available.'] };
+    const cpu = r.slots.cpu ? r.slots.cpu.part : null;
+    const gpu = r.slots.gpu ? r.slots.gpu.part : null;
+    const ram = r.slots.ram ? r.slots.ram.part : null;
+    const psu = r.slots.psu ? r.slots.psu.part : null;
+    const warnings = [];
+    if (cat === 'ram' && cpu && cpu.ram !== chosen.part.ram) {
+      warnings.push(`Incompatible · ${cpu.name} needs ${cpu.ram} memory, not ${chosen.part.ram}.`);
+    }
+    if (cat === 'cpu' && ram && ram.ram !== chosen.part.ram) {
+      warnings.push(`Incompatible · ${ram.name} is ${ram.ram}; this CPU needs ${chosen.part.ram}.`);
+    }
+    const need = cpu && gpu ? psuNeeded(cpu, gpu) : null;
+    if (cat === 'psu' && need != null && chosen.part.watts < need) {
+      warnings.push(`Incompatible · ${chosen.part.watts}W PSU is below the ${need}W needed.`);
+    }
+    if ((cat === 'cpu' || cat === 'gpu') && psu && need != null && psu.watts < need) {
+      warnings.push(`Incompatible · ${psu.name} (${psu.watts}W) is below the ${need}W needed.`);
+    }
+    return { ok: warnings.length === 0, warnings };
+  }
+
+  function previewMetrics(build, customer) {
+    const r = resolveBuildParts(build);
+    const cpu = r.slots.cpu ? r.slots.cpu.part : null;
+    const gpu = r.slots.gpu ? r.slots.gpu.part : null;
+    const ram = r.slots.ram ? r.slots.ram.part : null;
+    const psu = r.slots.psu ? r.slots.psu.part : null;
+    const out = {
+      filled: CATS.length - r.missing.length,
+      cost: r.cost,
+      target: customer.target,
+      score: null, targetMet: null, bottleneckPct: null,
+      compat: { known: false, ok: true, issues: [] },
+      loadW: null, psuNeed: null, psuSpare: null, psuWatts: psu ? psu.watts : null,
+      sale: null, profit: null,
+    };
+    if (cpu && gpu) {
+      out.loadW = cpu.tdp + gpu.tdp + 55;
+      out.psuNeed = psuNeeded(cpu, gpu);
+      const cpuLimit = cpu.perf * 1.3 * RES[customer.resKey].relief;
+      out.bottleneckPct = gpu.perf > cpuLimit + 1e-9
+        ? Math.max(1, Math.round((gpu.perf / cpuLimit - 1) * 100))
+        : 0;
+    }
+    if (out.psuWatts != null && out.psuNeed != null) out.psuSpare = out.psuWatts - out.psuNeed;
+
+    const issues = [];
+    let known = false;
+    if (cpu && ram) {
+      known = true;
+      if (cpu.ram !== ram.ram) issues.push('ram');
+    }
+    if (cpu && gpu && psu) {
+      known = true;
+      if (psu.watts < out.psuNeed) issues.push('psu');
+    }
+    out.compat = { known, ok: issues.length === 0, issues };
+
+    if (r.all) {
+      const a = analyze(build, customer);
+      if (a.all) {
+        out.score = a.score;
+        out.targetMet = a.targetMet;
+        out.bottleneckPct = a.bottleneck ? Math.max(1, a.bottleneckPct) : 0;
+        out.loadW = a.cpu.tdp + a.gpu.tdp + 55;
+        out.psuNeed = a.psuNeed;
+        out.psuSpare = a.psu.watts - a.psuNeed;
+        out.psuWatts = a.psu.watts;
+        out.sale = a.sale;
+        out.profit = a.profit;
+        const allIssues = [];
+        if (!a.ramOk) allIssues.push('ram');
+        if (!a.psuOk) allIssues.push('psu');
+        out.compat = { known: true, ok: allIssues.length === 0, issues: allIssues };
+      }
+    }
+    return out;
+  }
+
   /* ======================================================================
      Persistent state
      ====================================================================== */
@@ -1893,6 +2060,15 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     if (state.phase !== 'open' || !CATS.includes(cat)) return;
     const info = PART_INDEX[partId];
     if (!info || info.cat !== cat) return;
+    const compat = pickCompatibility(cat, partId, invUid || null);
+    if (!compat.ok) {
+      showToast({
+        type: 'bad', icon: 'alert',
+        title: 'Incompatible part',
+        text: compat.warnings.map(esc).join(' '),
+      });
+      return;
+    }
     let uid = null;
     if (invUid) {
       const inv = state.inventory.find(i => i.uid === invUid && i.partId === partId && i.cat === cat);
@@ -2525,19 +2701,116 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
   function partRowHTML(cat, p, opts) {
     const selected = !!opts.selected;
     const shelf = !!opts.shelf;
+    const compat = pickCompatibility(cat, p.id, shelf ? opts.invUid : null);
+    const bad = !compat.ok;
     const priceBlock = shelf
       ? `<span class="part-price is-owned"><strong>Owned</strong><small>paid ${fmt$(opts.pricePaid || 0)}</small></span>`
       : `<span class="part-price"><strong>${fmt$(p.price)}</strong><small>new</small></span>`;
     const extraAttr = shelf ? ` data-inv-uid="${esc(opts.invUid)}"` : '';
-    return `<button type="button" class="part-row${selected ? ' is-selected' : ''}" data-action="choose-part" data-cat="${cat}" data-part-id="${p.id}"${extraAttr}>
+    const warnings = compat.warnings.map(w => `<span class="part-warn">${ic('alert')}<span>${esc(w)}</span></span>`).join('');
+    return `<button type="button" class="part-row${selected ? ' is-selected' : ''}${bad ? ' is-incompatible' : ''}" data-action="preview-part" data-cat="${cat}" data-part-id="${p.id}"${extraAttr} aria-pressed="${selected ? 'true' : 'false'}"${bad ? ' aria-disabled="true"' : ''}>
       ${partIcon(cat)}
       <span class="part-main">
         <span class="part-name"><strong>${esc(p.name)}</strong>${shelf ? '<span class="tag-owned">Shelf</span>' : ''}</span>
         <span class="part-spec">${specLine(cat, p)}</span>
+        ${warnings}
       </span>
       ${priceBlock}
-      <span class="part-check">${selected ? ic('check') : ''}</span>
+      <span class="part-check">${bad ? ic('x') : selected ? ic('check') : ''}</span>
     </button>`;
+  }
+
+  function pickerSummaryHTML(cat, preview) {
+    const c = activeCustomer();
+    if (!c) return '';
+    const build = preview
+      ? buildWithPick(cat, preview.partId, preview.invUid || null)
+      : cloneBuild(state.build);
+    const m = previewMetrics(build, c);
+    const info = preview && PART_INDEX[preview.partId];
+    const previewName = preview
+      ? `Preview · ${info ? info.part.name : 'part'}`
+      : 'Current build';
+    const previewCls = preview ? '' : ' is-current';
+
+    const benchTone = m.score == null ? '' : m.targetMet ? 'is-good' : 'is-warn';
+    const benchVal = m.score == null ? `— / ${m.target}` : `${m.score} / ${m.target}`;
+    const benchSub = m.score == null
+      ? `All 5 parts needed (${m.filled}/5)`
+      : m.targetMet
+        ? `${m.score - m.target >= 0 ? '+' : ''}${m.score - m.target} pts · target met`
+        : `${m.target - m.score} pts short`;
+
+    let botVal = '—', botTone = '', botSub = 'Pick CPU + GPU';
+    if (m.bottleneckPct != null) {
+      if (m.bottleneckPct > 0) {
+        botVal = `${m.bottleneckPct}%`;
+        botTone = 'is-warn';
+        botSub = 'GPU over CPU';
+      } else {
+        botVal = '0%';
+        botTone = 'is-good';
+        botSub = 'Balanced';
+      }
+    }
+
+    let compatVal = '—', compatTone = '', compatSub = 'Pending parts';
+    const issues = m.compat.issues || [];
+    if (issues.length) {
+      compatVal = issues.length === 1 ? (issues[0] === 'ram' ? 'RAM issue' : 'PSU short') : `${issues.length} issues`;
+      compatTone = 'is-bad';
+      compatSub = 'Not compatible';
+    } else if (m.compat.known) {
+      compatVal = 'OK';
+      compatTone = 'is-good';
+      compatSub = 'Compatible';
+    }
+
+    let psuVal = '—', psuTone = '', psuSub = 'Pick CPU + GPU';
+    if (m.loadW != null) {
+      if (m.psuSpare != null) {
+        psuVal = `${m.loadW}W · ${Math.abs(m.psuSpare)}W ${m.psuSpare >= 0 ? 'spare' : 'short'}`;
+        psuTone = m.psuSpare >= 0 ? 'is-good' : 'is-bad';
+        psuSub = `${m.psuWatts}W PSU · needs ${m.psuNeed}W`;
+      } else {
+        psuVal = `${m.loadW}W load · no PSU`;
+        psuTone = 'is-warn';
+        psuSub = `Needs ${m.psuNeed}W with 25% headroom`;
+      }
+    }
+
+    let saleVal = '—', saleTone = '', saleSub = 'Pick all 5 parts';
+    if (m.sale != null) {
+      saleVal = fmt$(m.sale);
+      saleTone = m.targetMet ? 'is-good' : 'is-warn';
+      saleSub = m.targetMet ? 'Target met' : 'Below target';
+    }
+    let profitVal = '—', profitTone = '', profitSub = 'Pick all 5 parts';
+    if (m.profit != null) {
+      profitVal = fmt$(m.profit);
+      profitTone = m.profit > 0 ? 'is-good' : m.profit < 0 ? 'is-bad' : 'is-warn';
+      profitSub = m.profit < 0 ? 'Loss before tips' : 'Before tips';
+    }
+
+    const tile = (key, label, val, sub, tone, extraCls) => `<div class="sum-tile ${key}${extraCls ? ' ' + extraCls : ''}${tone ? ' ' + tone : ''}">
+      <small>${label}</small>
+      <strong>${val}</strong>
+      <em>${sub}</em>
+    </div>`;
+
+    return `<div class="picker-summary-head">
+        <span>Live build summary</span>
+        <span class="picker-preview-name${previewCls}">${esc(previewName)}</span>
+      </div>
+      <div class="picker-summary-grid">
+        ${tile('tile-bench', 'Bench vs target', benchVal, benchSub, benchTone, 'is-span4')}
+        ${tile('tile-bottleneck', 'Bottleneck', botVal, botSub, botTone)}
+        ${tile('tile-compat', 'Compatibility', compatVal, compatSub, compatTone)}
+        ${tile('tile-psu', 'PSU load · spare', psuVal, psuSub, psuTone, 'is-span4')}
+        ${tile('tile-cost', 'Total cost', fmt$(m.cost), `${m.filled}/5 parts`, '')}
+        ${tile('tile-sale', 'Sale price', saleVal, saleSub, saleTone)}
+        ${tile('tile-profit', 'Profit', profitVal, profitSub, profitTone)}
+      </div>`;
   }
 
   function pickerHTML(cat) {
@@ -2567,16 +2840,69 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
         </div>
         <button type="button" class="sheet-close" data-action="close-overlay" aria-label="Close picker">${ic('x')}</button>
       </div>
-      <div class="sheet-body">
+      <div class="picker-summary" id="pickerSummary" role="status" aria-live="polite">${pickerSummaryHTML(cat, null)}</div>
+      <div class="sheet-body" id="pickerBody">
         ${shelfRows ? `<div class="picker-group-title">${ic('box')} On your shelf · $0 in a build</div>
         <div class="part-list">${shelfRows}</div>` : ''}
         <div class="picker-group-title">${ic('cart')} Buy new</div>
         <div class="part-list">${newRows}</div>
         <div class="picker-empty" style="margin-top:12px">Shelf parts are already paid for and cost <b>$0</b> to install.</div>
       </div>
-      ${current ? `<div class="sheet-foot">
-        <button type="button" class="btn btn-back" data-action="clear-slot" data-cat="${cat}">${ic('x')} Remove ${meta.label} from build</button>
-      </div>` : ''}`;
+      <div class="sheet-foot picker-foot">
+        <button type="button" class="btn btn-primary" id="pickerConfirm" data-action="confirm-pick" disabled>${ic('plus')} Tap a part to preview</button>
+        ${current ? `<button type="button" class="btn btn-back" data-action="clear-slot" data-cat="${cat}">${ic('x')} Remove ${meta.label} from build</button>` : ''}
+      </div>`;
+  }
+
+  function updatePickerPreviewUI(cat) {
+    const ov = ui.overlay;
+    if (!ov || ov.type !== 'picker') return;
+    const preview = ov.preview || null;
+    const summary = $('#pickerSummary');
+    if (summary) summary.innerHTML = pickerSummaryHTML(cat, preview);
+    const current = state.build[cat] || null;
+    $$('#sheet .part-row').forEach(row => {
+      const rowInv = row.dataset.invUid || '';
+      const bad = row.classList.contains('is-incompatible');
+      let selected;
+      if (preview) {
+        selected = !bad && row.dataset.partId === preview.partId && rowInv === (preview.invUid || '');
+      } else {
+        selected = !bad && !!current && row.dataset.partId === current.partId && rowInv === (current.invUid || '');
+      }
+      row.classList.toggle('is-selected', selected);
+      row.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      const check = row.querySelector('.part-check');
+      if (check) check.innerHTML = bad ? ic('x') : selected ? ic('check') : '';
+    });
+    const btn = $('#pickerConfirm');
+    if (btn) {
+      btn.disabled = !preview;
+      btn.innerHTML = preview ? `${ic('check')} Confirm pick` : `${ic('plus')} Tap a part to preview`;
+    }
+  }
+
+  function previewPart(cat, partId, invUid) {
+    const ov = ui.overlay;
+    if (!ov || ov.type !== 'picker' || ov.cat !== cat) return;
+    const compat = pickCompatibility(cat, partId, invUid || null);
+    if (!compat.ok) return;
+    ov.preview = { partId, invUid: invUid || null };
+    updatePickerPreviewUI(cat);
+  }
+
+  function confirmPick() {
+    const ov = ui.overlay;
+    if (!ov || ov.type !== 'picker' || !ov.preview) return;
+    const cat = ov.cat;
+    const p = ov.preview;
+    const compat = pickCompatibility(cat, p.partId, p.invUid || null);
+    if (!compat.ok) {
+      ov.preview = null;
+      updatePickerPreviewUI(cat);
+      return;
+    }
+    choosePart(cat, p.partId, p.invUid || null);
   }
 
   function checkRowHTML(cls, icon, title, text) {
@@ -2877,7 +3203,7 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
     if (!ov || !sheet) return;
 
     ui.lastFocus = document.activeElement && typeof document.activeElement.focus === 'function' ? document.activeElement : null;
-    ui.overlay = { type, cat: data.cat || null };
+    ui.overlay = { type, cat: data.cat || null, preview: null };
     sheet.className = overlaySheetClass(type);
     sheet.setAttribute('aria-label',
       type === 'picker' ? CAT_META[data.cat].pickTitle :
@@ -3092,6 +3418,12 @@ button:focus-visible{outline:3px solid var(--cyan); outline-offset:2px}
         break;
       case 'pick':
         openOverlay('picker', { cat: target.dataset.cat });
+        break;
+      case 'preview-part':
+        previewPart(target.dataset.cat, target.dataset.partId, target.dataset.invUid || null);
+        break;
+      case 'confirm-pick':
+        confirmPick();
         break;
       case 'choose-part':
         choosePart(target.dataset.cat, target.dataset.partId, target.dataset.invUid || null);
