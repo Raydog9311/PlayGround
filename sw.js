@@ -1,7 +1,7 @@
 // Ember the Dragon — offline app-shell service worker.
 // Everything the game needs is cached locally on first visit so it can be
 // replayed with no network connection.
-const VERSION = 'ember-dragon-v3';
+const VERSION = 'ember-dragon-v4';
 const FONT_DIR = './assets/fonts/';
 const CORE_ASSETS = [
   './',

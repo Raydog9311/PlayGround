@@ -1313,6 +1313,20 @@ body.touch-device #desktop-hints { display: none !important; }
   .joy-knob { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
 }
 
+@media (max-width: 360px) {
+  .hud-top { gap: 4px; padding-left: calc(8px + var(--safe-left)); padding-right: calc(8px + var(--safe-right)); }
+  .hud-cluster { gap: 4px; flex-wrap: nowrap; }
+  .hud-chip { height: 37px; padding: 2px 7px 2px 3px; gap: 4px; }
+  .chip-icon { width: 26px; height: 26px; }
+  .chip-icon svg { width: 16px; height: 16px; }
+  .chip-num { font-size: 18px; }
+  .chip-total { font-size: 11.5px; margin-left: -2px; }
+  .hp-pips { gap: 3px; padding-top: 2px; }
+  .hp-pips i { width: 10px; height: 6px; }
+  .hud-icon { width: 37px; height: 37px; }
+  .hud-icon svg { width: 17px; height: 17px; }
+}
+
 /* Short landscape phones: compact title and controls */
 @media (max-height: 540px) and (orientation: landscape) {
   #title-screen { padding-top: calc(8px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }

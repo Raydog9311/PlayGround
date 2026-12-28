@@ -34,6 +34,7 @@ const FIRE_RANGE = 5.8;
 const FIRE_DURATION = 0.34;
 const FIRE_CD = 0.52;
 const FIRE_HIT_RADIUS = 1.2;
+const DAMAGE_INVULN = 2.0;
 const MAX_STEP_DT = 1 / 60;
 
 const $ = (id) => document.getElementById(id);
@@ -476,10 +477,10 @@ function buildGems() {
     group.position.set(g.x, g.y, g.z);
     group.add(mesh);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: gemGlowTex, color: g.color, transparent: true, opacity: 0.36,
+      map: gemGlowTex, color: g.color, transparent: true, opacity: 0.22,
       depthWrite: false, blending: THREE.AdditiveBlending,
     }));
-    glow.scale.set(1.55, 1.55, 1);
+    glow.scale.set(1.35, 1.35, 1);
     group.add(glow);
     scene.add(group);
     const taken = takenSet.has(g.id);
@@ -554,6 +555,7 @@ function buildEnemies() {
       patrolSpeed: st.patrol, chaseSpeed: st.chase, detect: st.detect,
       state: 'patrol', targetX: def.x, targetZ: def.z, wait: rr(0.3, 1.6),
       move: 0, moving: false, hitCd: 0, hitFlash: 0, chaseGlow: 0,
+      knockX: 0, knockZ: 0, knockT: 0,
       defeated, defeatT: 0, baseScale: 1,
     });
   }
@@ -677,6 +679,8 @@ function setupScene() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, game.touch ? 1.75 : 2));
   renderer.setSize(window.innerWidth || 1, window.innerHeight || 1, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.58;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -708,19 +712,48 @@ function setupScene() {
   syncMuteUI();
 }
 
+function makeFireCone() {
+  const cone = new THREE.Group();
+  cone.visible = false;
+  const layer = (radius, length, color, opacity, order) => {
+    const geo = new THREE.ConeGeometry(radius, length, 12, 1, true);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, 0, length / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.NormalBlending, toneMapped: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    cone.add(mesh);
+    return mesh;
+  };
+  cone.userData.layers = [
+    layer(1.12, 6.0, 0xff4d10, 0.42, 14),
+    layer(0.8, 5.4, 0xff6a12, 0.58, 15),
+    layer(0.46, 4.4, 0xff9a1e, 0.78, 16),
+    layer(0.2, 3.1, 0xffd24a, 0.72, 17),
+  ];
+  return cone;
+}
+
 function makePlayer() {
   const model = createDragon('ember');
   model.root.scale.setScalar(1.05);
   model.root.position.set(WORLD.start.x, terrainHeight(WORLD.start.x, WORLD.start.z) + 0.03, WORLD.start.z);
   scene.add(model.root);
+  const fireCone = makeFireCone();
+  model.parts.mouth.add(fireCone);
   return {
     dragon: model,
+    fireCone,
     pos: new THREE.Vector3(WORLD.start.x, terrainHeight(WORLD.start.x, WORLD.start.z) + 0.03, WORLD.start.z),
     vel: new THREE.Vector3(),
     yaw: Math.PI, prevYaw: Math.PI, turn: 0, radius: PLAYER_RADIUS,
     grounded: true, groundId: 'terrain', coyote: 0, jumpBuffer: 0, airTime: 0,
     gliding: false, health: MAX_HEALTH, invuln: 0,
-    fireTimer: 0, fireCd: 0, fireSpawnAcc: 0,
+    fireTimer: 0, fireCd: 0, fireSpawnAcc: 0, fireHitIds: new Set(),
     chargeTimer: 0, chargeCd: 0, chargeDir: new THREE.Vector2(0, -1),
     padFlight: false, padFlightTime: 0, padCooldown: 0,
     dead: false, respawnTimer: 0, respawnFadeShown: false,
@@ -756,6 +789,8 @@ function placePlayerAtCheckpoint(index, initial = false) {
   p.coyote = 0.1; p.jumpBuffer = 0; p.airTime = 0;
   p.gliding = false; p.padFlight = false; p.padFlightTime = 0;
   p.padCooldown = 0.45; p.chargeTimer = 0; p.fireTimer = 0; p.fireCd = 0; p.chargeCd = 0;
+  p.fireHitIds && p.fireHitIds.clear();
+  if (p.fireCone) p.fireCone.visible = false;
   p.invuln = initial ? 0 : 2.4;
   p.dead = false; p.respawnTimer = 0; p.respawnFadeShown = false;
   p.health = MAX_HEALTH;
@@ -775,31 +810,81 @@ function placePlayerAtCheckpoint(index, initial = false) {
 // ---------------------------------------------------------------------------
 // Camera
 // ---------------------------------------------------------------------------
+const CAMERA_CLEARANCE = 0.34;
+function cameraFovForAspect(aspect) {
+  if (aspect < 0.62) return 80;
+  if (aspect < 0.82) return 74;
+  if (aspect < 1.05) return 64;
+  return 55;
+}
+function cameraDistScale() {
+  const aspect = camera ? camera.aspect : 1;
+  if (aspect >= 0.85) return 1;
+  return 1 + (0.85 - aspect) * 0.72;
+}
+function cameraBlockerHit(px, py, pz, r) {
+  const list = (world && world.camBlockers) || (world && world.colliders);
+  if (!list) return false;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    const top = (c.camTop ?? c.top) + 0.22;
+    if (py > top + r) continue;
+    if (c.bottom != null && py < c.bottom - 0.22 - r) continue;
+    if (c.type === 'circle') {
+      const dx = px - c.x, dz = pz - c.z;
+      const rr = c.r + r;
+      if (dx * dx + dz * dz < rr * rr) return true;
+    } else if (Math.abs(px - c.x) < c.hx + r && Math.abs(pz - c.z) < c.hz + r) {
+      return true;
+    }
+  }
+  return false;
+}
+// Sweep a small camera sphere from the look target outwards so posts, thin walls
+// and floating islands can never be tunnelled through between samples.
+function sweepCameraClear(ox, oy, oz, ux, uy, uz, maxDist) {
+  const steps = Math.max(1, Math.ceil(maxDist / 0.18));
+  let lastClear = Math.max(0.16, Math.min(0.6, maxDist));
+  for (let i = 1; i <= steps; i++) {
+    const d = Math.min(maxDist, i * (maxDist / steps));
+    const px = ox + ux * d, py = oy + uy * d, pz = oz + uz * d;
+    const floor = Math.max(terrainHeight(px, pz), WORLD.waterY) + 0.4;
+    if (py < floor || cameraBlockerHit(px, py, pz, CAMERA_CLEARANCE)) {
+      return Math.min(lastClear, Math.max(0.16, d - 0.18));
+    }
+    lastClear = d;
+  }
+  return maxDist;
+}
+function keepCameraClear(pos, look) {
+  const vx = pos.x - look.x, vy = pos.y - look.y, vz = pos.z - look.z;
+  const len = Math.hypot(vx, vy, vz);
+  if (len > 1e-4) {
+    const allowed = sweepCameraClear(look.x, look.y, look.z, vx / len, vy / len, vz / len, len);
+    if (allowed < len - 1e-4) {
+      const k = allowed / len;
+      pos.x = look.x + vx * k;
+      pos.y = look.y + vy * k;
+      pos.z = look.z + vz * k;
+    }
+  }
+  const minY = Math.max(terrainHeight(pos.x, pos.z), WORLD.waterY) + 0.55;
+  if (pos.y < minY) pos.y = minY;
+}
 function computeDesiredCamera(outPos, outLook) {
-  const lookY = player.pos.y + 2.05;
+  const portraitLift = camera && camera.aspect < 0.82 ? 0.2 : 0;
+  const lookY = player.pos.y + 2.05 + portraitLift;
   outLook.set(player.pos.x, lookY, player.pos.z);
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   const ox = outLook.x, oy = outLook.y, oz = outLook.z;
-  const ex = Math.sin(cam.yaw) * cam.dist * cp;
-  const ey = sp * cam.dist + 0.25;
-  const ez = Math.cos(cam.yaw) * cam.dist * cp;
-  let bestT = 1;
-  const samples = 11;
-  for (let s = 2; s <= samples; s++) {
-    const t = s / samples;
-    const px = ox + ex * t, py = oy + ey * t, pz = oz + ez * t;
-    let blocked = false;
-    for (const c of world.colliders) {
-      if (py > (c.camTop ?? c.top) + 0.25) continue;
-      if (c.type === 'circle') {
-        if (Math.hypot(px - c.x, pz - c.z) < c.r * 0.92 + 0.2) { blocked = true; break; }
-      } else if (Math.abs(px - c.x) < c.hx + 0.25 && Math.abs(pz - c.z) < c.hz + 0.25) {
-        blocked = true; break;
-      }
-    }
-    if (blocked) { bestT = Math.max(0.16, t - 0.085); break; }
-  }
-  let tx = ox + ex * bestT, ty = oy + ey * bestT, tz = oz + ez * bestT;
+  const fullDist = cam.dist * cameraDistScale();
+  const ex = Math.sin(cam.yaw) * fullDist * cp;
+  const ey = sp * fullDist + 0.25;
+  const ez = Math.cos(cam.yaw) * fullDist * cp;
+  const fullLen = Math.hypot(ex, ey, ez) || 1;
+  const allowed = sweepCameraClear(ox, oy, oz, ex / fullLen, ey / fullLen, ez / fullLen, fullLen);
+  const t = allowed / fullLen;
+  let tx = ox + ex * t, ty = oy + ey * t, tz = oz + ez * t;
   const minY = Math.max(terrainHeight(tx, tz), WORLD.waterY) + 0.55;
   if (ty < minY) ty = minY;
   // keep the camera inside the valley bowl
@@ -836,6 +921,7 @@ function updateCamera(dt, t) {
   const kLook = 1 - Math.exp(-dt * 16);
   cam.pos.lerp(_camDesired, kPos);
   cam.look.lerp(_camLook, kLook);
+  keepCameraClear(cam.pos, cam.look);
   let sx = 0, sy = 0, sz = 0;
   if (cam.shake > 0.001) {
     const amt = cam.shake * cam.shake * 0.38;
@@ -1096,7 +1182,7 @@ function updatePlayer(dt, t) {
     mode, move: clamp(hSpeed / WALK_SPEED, 0, 1.2), grounded: p.grounded, vy: p.vel.y,
     firing: p.fireTimer > 0, turn: p.turn,
   });
-  p.dragon.root.visible = !(p.invuln > 0 && p.invuln < 1.6 && Math.floor(t * 18) % 2 === 0);
+  p.dragon.root.visible = !(p.invuln > 0 && p.invuln < 1.9 && Math.floor(t * 18) % 2 === 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -1192,60 +1278,68 @@ function tryCharge() {
 
 function updateCombat(dt) {
   const p = player;
-  if (p.dead) return;
+  if (p.dead) { if (p.fireCone) p.fireCone.visible = false; return; }
   const wantFire = input.btnFire || keys.has('KeyF');
   if (wantFire && p.fireCd <= 0 && p.fireTimer <= 0.02) {
     p.fireTimer = FIRE_DURATION;
     p.fireCd = FIRE_CD;
     p.fireSpawnAcc = 0;
+    p.fireHitIds.clear();
     cam.shake = Math.max(cam.shake, 0.09);
     ensureAudio().play('fire');
   }
-  if (p.fireTimer <= 0) return;
+  if (p.fireTimer <= 0) {
+    if (p.fireCone) p.fireCone.visible = false;
+    return;
+  }
+
+  // Bold layered cone so the breath reads clearly as orange fire.
+  if (p.fireCone) {
+    p.fireCone.visible = true;
+    const fade = Math.min(1, p.fireTimer / 0.1);
+    const pulse = 0.94 + 0.06 * Math.sin(game.visT * 34);
+    const grow = 0.9 + 0.1 * Math.sin(game.visT * 27 + 1.3);
+    p.fireCone.scale.set(pulse * (0.94 + 0.06 * fade), pulse * (0.94 + 0.06 * fade), grow * (0.82 + 0.18 * fade));
+    const layers = p.fireCone.userData.layers;
+    for (let i = 0; i < layers.length; i++) {
+      const flicker = 0.9 + 0.1 * Math.sin(game.visT * (31 + i * 7) + i * 1.7);
+      layers[i].material.opacity = [0.42, 0.58, 0.78, 0.72][i] * fade * flicker;
+    }
+  }
 
   const fxDir = Math.sin(p.yaw), fzDir = Math.cos(p.yaw);
   const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
   p.dragon.parts.mouth.getWorldPosition(_v1);
   const ox = _v1.x + fxDir * 0.25, oy = _v1.y, oz = _v1.z + fzDir * 0.25;
-  p.fireSpawnAcc += dt * 78;
+  p.fireSpawnAcc += dt * 46;
   let n = Math.floor(p.fireSpawnAcc);
   p.fireSpawnAcc -= n;
-  if (n > 14) n = 14;
-  const fireCols = [0xfff4a8, 0xffc247, 0xff8a3a, 0xff5a2e];
+  if (n > 6) n = 6;
+  const fireCols = [0xffa62a, 0xff8a1e, 0xff6a12, 0xffc23a];
   for (let i = 0; i < n; i++) {
-    const lat = rr(-0.26, 0.26) * 6.2;
-    const sp = rr(9.5, 15.0);
+    const lat = rr(-0.2, 0.2) * 5.4;
+    const sp = rr(10.5, 16.0);
     const vx = fxDir * sp + rx * lat + p.vel.x * 0.42;
     const vz = fzDir * sp + rz * lat + p.vel.z * 0.42;
-    const vy = 0.75 + rr(-0.55, 1.15) + p.vel.y * 0.18;
-    if (i % 4 === 0) {
-      fx.glow(0xfffbe0, ox, oy, oz, vx * 0.8, vy, vz * 0.8, rr(0.3, 0.45), rr(0.18, 0.28), {
-        endSize: 0.08, alpha: 0.95, gravity: 0.5, drag: 0.8,
-      });
-    } else {
-      const col = fireCols[(rnd() * fireCols.length) | 0];
-      fx.glow(col, ox, oy, oz, vx, vy, vz, rr(0.34, 0.58), rr(0.3, 0.48), {
-        endColor: 0x8a2a16, endSize: rr(1.0, 1.55), alpha: 0.92, gravity: 1.0, drag: 0.9,
-      });
-    }
-  }
-  if (rnd() < dt * 30) {
-    fx.glow(0xffd166, ox, oy, oz, fxDir * rr(5, 9) + rx * rr(-2.5, 2.5), rr(0.8, 2.6), fzDir * rr(5, 9) + rz * rr(-2.5, 2.5),
-      0.22, rr(0.4, 0.65), { endSize: 0.02, alpha: 0.9, gravity: -1.2, drag: 0.5 });
+    const vy = 0.65 + rr(-0.5, 1.0) + p.vel.y * 0.18;
+    const col = fireCols[(rnd() * fireCols.length) | 0];
+    fx.glow(col, ox, oy, oz, vx, vy, vz, rr(0.26, 0.42), rr(0.26, 0.38), {
+      endColor: 0x8a1e08, endSize: rr(0.6, 0.95), alpha: 0.6, gravity: 0.8, drag: 0.9,
+    });
   }
 
-  // Enemies caught in the flame cone
+  // Enemies caught in the flame cone: one solid hit per breath defeats knights and sheep.
   for (const e of enemies) {
-    if (e.defeated || e.hitCd > 0) continue;
+    if (e.defeated || p.fireHitIds.has(e.id)) continue;
     const tx = e.x - p.pos.x, tz = e.z - p.pos.z;
     const distH = Math.hypot(tx, tz);
     if (distH > FIRE_RANGE + e.r) continue;
     const nx = distH > 0.001 ? tx / distH : fxDir, nz = distH > 0.001 ? tz / distH : fzDir;
     const dot = nx * fxDir + nz * fzDir;
-    if (dot < 0.35 && distH > 1.3) continue;
+    if (dot < 0.32 && distH > 1.4) continue;
     const dy = (e.y + 1.15) - (p.pos.y + 1.4);
     if (Math.abs(dy) > 2.8) continue;
-    damageEnemy(e, 1, 'fire', nx, nz);
+    if (damageEnemy(e, 2, 'fire', nx, nz)) p.fireHitIds.add(e.id);
   }
   // Caged babies melt free when bathed in dragon fire
   for (const cage of cages) {
@@ -1264,9 +1358,9 @@ function updateCombat(dt) {
 
 function hurtPlayer(dmg = 1, fromX = null, fromZ = null) {
   const p = player;
-  if (!p || p.invuln > 0 || p.dead || p.chargeTimer > 0 || game.state !== 'playing') return;
+  if (!p || p.invuln > 0 || p.dead || p.chargeTimer > 0 || game.state !== 'playing') return false;
   p.health = Math.max(0, p.health - dmg);
-  p.invuln = 1.7;
+  p.invuln = DAMAGE_INVULN;
   let kx, kz;
   if (fromX != null) {
     kx = p.pos.x - fromX; kz = p.pos.z - fromZ;
@@ -1289,6 +1383,7 @@ function hurtPlayer(dmg = 1, fromX = null, fromZ = null) {
     p.respawnTimer = 0.95;
     p.respawnFadeShown = false;
     p.vel.set(0, 0, 0);
+    if (p.fireCone) p.fireCone.visible = false;
     ensureAudio().play('death');
     fx.burst(0xc7a0ff, { x: p.pos.x, y: p.pos.y + 1.2, z: p.pos.z }, 18, {
       speed: 5, up: 2.4, size: 0.5, life: 0.7, colors: [0xff9ed6, 0xfff0a8, 0x9be8ff],
@@ -1296,6 +1391,7 @@ function hurtPlayer(dmg = 1, fromX = null, fromZ = null) {
   } else {
     showHint('Ouch! Find a glowing butterfly to refill Lumi.', 2.5, 'hurt', 1);
   }
+  return true;
 }
 
 function damageEnemy(e, amount, kind, dirX = 0, dirZ = 0) {
@@ -1574,11 +1670,19 @@ function updateEnemies(dt, t) {
     }
     e.hitCd = Math.max(0, e.hitCd - dt);
     if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+    if (e.knockT > 0) {
+      e.knockT = Math.max(0, e.knockT - dt);
+      const kx = e.x + e.knockX * dt, kz = e.z + e.knockZ * dt;
+      if (!enemyBlocked(e, kx, kz)) { e.x = kx; e.z = kz; }
+      else { e.knockX = 0; e.knockZ = 0; e.knockT = 0; }
+      const damp = Math.max(0, 1 - dt * 4.2);
+      e.knockX *= damp; e.knockZ *= damp;
+    }
 
     const dxp = p.pos.x - e.x, dzp = p.pos.z - e.z;
     const distP = Math.hypot(dxp, dzp);
     const dyP = Math.abs(p.pos.y - e.y);
-    const canChase = !p.dead && distP < e.detect && dyP < 4.5;
+    const canChase = !p.dead && distP < e.detect && dyP < 4.5 && e.knockT <= 0;
 
     if (e.state === 'chase') {
       if (!canChase) {
@@ -1597,7 +1701,10 @@ function updateEnemies(dt, t) {
     let dirX = 0, dirZ = 0, moving = false;
     const tx = e.targetX - e.x, tz = e.targetZ - e.z;
     const td = Math.hypot(tx, tz);
-    if (e.state === 'chase') {
+    if (e.knockT > 0) {
+      // Slide backwards from the bump; skip normal steering this frame.
+      dirX = e.knockX; dirZ = e.knockZ; moving = Math.hypot(e.knockX, e.knockZ) > 0.6;
+    } else if (e.state === 'chase') {
       if (td > 0.05) { dirX = tx / td; dirZ = tz / td; }
       if (td > 0.85) {
         const step = Math.min(td, e.chaseSpeed * dt);
@@ -1624,9 +1731,20 @@ function updateEnemies(dt, t) {
     model.rig.scale.setScalar(1 + (e.hitFlash > 0 ? 0.14 * (e.hitFlash / 0.26) : 0));
     model.animate(dt, t, e.move, e.state === 'chase' ? 1 : 0);
 
-    if (!p.dead && p.invuln <= 0 && p.chargeTimer <= 0) {
+    if (!p.dead && p.invuln <= 0 && p.chargeTimer <= 0 && e.knockT <= 0) {
       const horiz = Math.hypot(p.pos.x - e.x, p.pos.z - e.z);
-      if (horiz < e.r + 0.58 && Math.abs(p.pos.y - e.y) < 2.0) hurtPlayer(1, e.x, e.z);
+      if (horiz < e.r + 0.58 && Math.abs(p.pos.y - e.y) < 2.0) {
+        if (hurtPlayer(1, e.x, e.z)) {
+          // Shove the baddie away so it can't camp on top of Ember.
+          let kx = e.x - p.pos.x, kz = e.z - p.pos.z;
+          const kd = Math.hypot(kx, kz) || 1;
+          kx /= kd; kz /= kd;
+          e.knockX = kx * 15.5; e.knockZ = kz * 15.5; e.knockT = 0.6;
+          e.state = 'patrol'; e.wait = 1.0;
+          e.targetX = e.x; e.targetZ = e.z;
+          e.hitFlash = 0.2;
+        }
+      }
     }
   }
 }
@@ -1791,6 +1909,7 @@ function resetAdventureState() {
     e.x = e.homeX; e.z = e.homeZ; e.y = terrainHeight(e.homeX, e.homeZ);
     e.yaw = rr(0, TAU); e.state = 'patrol'; e.wait = rr(0.3, 1.6); e.move = 0;
     e.targetX = e.homeX; e.targetZ = e.homeZ; e.hitCd = 0; e.hitFlash = 0;
+    e.knockX = 0; e.knockZ = 0; e.knockT = 0;
     e.model.root.visible = true;
     e.model.root.position.set(e.x, e.y, e.z);
     e.model.root.rotation.set(0, e.yaw, 0);
@@ -2117,7 +2236,7 @@ function applyResize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, game.touch ? 1.75 : 2));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.fov = camera.aspect < 0.72 ? 66 : camera.aspect < 1.05 ? 60 : 55;
+  camera.fov = cameraFovForAspect(camera.aspect);
   camera.updateProjectionMatrix();
   if (fx) fx.resize(renderer);
   if (game.state !== 'playing' && game.state !== 'loading' && scene && camera) {
