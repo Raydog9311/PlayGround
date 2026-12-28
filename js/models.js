@@ -134,12 +134,12 @@ export function createButterfly(color, scale = 1, glow = true) {
       map: butterflyGlowTex(),
       color,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.15,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
     });
     glowSprite = new THREE.Sprite(spriteMat);
-    glowSprite.scale.set(1.75, 1.75, 1);
+    glowSprite.scale.set(1.45, 1.45, 1);
     root.add(glowSprite);
   }
   root.scale.setScalar(scale);

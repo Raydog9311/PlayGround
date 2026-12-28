@@ -112,7 +112,7 @@ class ParticlePool {
     this.pos[i3] = p.x; this.pos[i3 + 1] = p.y; this.pos[i3 + 2] = p.z;
     this.vx[i] = p.vx || 0; this.vy[i] = p.vy || 0; this.vz[i] = p.vz || 0;
     this.life[i] = this.maxLife[i] = p.life;
-    this.size0[i] = this.size;
+    this.size0[i] = p.size;
     this.size1[i] = p.endSize ?? 0;
     this.size[i] = p.size;
     this.a0[i] = p.alpha ?? 1;

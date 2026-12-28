@@ -218,10 +218,16 @@ function makeSignTexture(lines) {
     ctx.fillStyle = '#ffe8ba';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 44px Fredoka, Nunito, sans-serif';
     const n = lines.length;
+    let fontSize = 44;
+    const maxWidth = w - 96;
+    ctx.font = `700 ${fontSize}px Fredoka, Nunito, sans-serif`;
+    while (fontSize > 20 && lines.some((line) => ctx.measureText(line).width > maxWidth)) {
+      fontSize -= 2;
+      ctx.font = `700 ${fontSize}px Fredoka, Nunito, sans-serif`;
+    }
     lines.forEach((line, i) => {
-      const y = h / 2 + (i - (n - 1) / 2) * 52;
+      const y = h / 2 + (i - (n - 1) / 2) * (fontSize + 8);
       ctx.fillText(line, w / 2, y + 2);
     });
     ctx.fillStyle = '#ffd15c';
@@ -253,12 +259,12 @@ function buildSky(scene) {
     depthWrite: false,
     fog: false,
     uniforms: {
-      uTop: { value: new THREE.Color(0x2f86f5) },
-      uMid: { value: new THREE.Color(0x65c4ff) },
-      uHorizon: { value: new THREE.Color(0xd4f3ff) },
-      uWarm: { value: new THREE.Color(0xffe2b0) },
+      uTop: { value: new THREE.Color(0x2572d8) },
+      uMid: { value: new THREE.Color(0x4dabec) },
+      uHorizon: { value: new THREE.Color(0xaed8f2) },
+      uWarm: { value: new THREE.Color(0xe9cba2) },
       uSunDir: { value: sunDir },
-      uSunCol: { value: new THREE.Color(0xfff0b8) },
+      uSunCol: { value: new THREE.Color(0xffedb4) },
     },
     vertexShader: /* glsl */`
       varying vec3 vDir;
@@ -279,9 +285,10 @@ function buildSky(scene) {
         vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, h));
         col = mix(col, uTop, smoothstep(0.22, 0.82, h));
         float hz = smoothstep(0.3, 0.0, abs(h - 0.02));
-        col = mix(col, uWarm, hz * 0.2);
+        col = mix(col, uWarm, hz * 0.16);
         float sd = max(dot(d, normalize(uSunDir)), 0.0);
-        col += uSunCol * (pow(sd, 260.0) * 1.4 + pow(sd, 36.0) * 0.32 + pow(sd, 6.0) * 0.12);
+        float sunAmount = pow(sd, 420.0) * 0.55 + pow(sd, 64.0) * 0.16 + pow(sd, 10.0) * 0.04;
+        col = mix(col, uSunCol, clamp(sunAmount, 0.0, 1.0));
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }
@@ -292,19 +299,19 @@ function buildSky(scene) {
   sky.renderOrder = -20;
   scene.add(sky);
 
-  // A soft glowing sun sprite
+  // A subtle sun halo (kept faint so facing the sun never blooms out)
   const glowTex = makeGlowDiscTexture();
   const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, color: 0xfff3c4, transparent: true, opacity: 0.78,
-    depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false,
+    map: glowTex, color: 0xffe8b0, transparent: true, opacity: 0.09,
+    depthWrite: false, depthTest: true, blending: THREE.NormalBlending, fog: false,
   }));
   sunSprite.position.copy(sunDir).multiplyScalar(360);
-  sunSprite.scale.set(88, 88, 1);
+  sunSprite.scale.set(30, 30, 1);
   sunSprite.renderOrder = -18;
   scene.add(sunSprite);
 
-  scene.fog = new THREE.Fog(0xc2ecff, 78, 235);
-  scene.background = new THREE.Color(0x7cc9ff);
+  scene.fog = new THREE.Fog(0xa4cfe8, 74, 230);
+  scene.background = new THREE.Color(0x5aa9dd);
   return { sky, sunDir };
 }
 
@@ -460,9 +467,9 @@ function makeWaterMaterial(mode) {
     uniforms: {
       uTime: { value: 0 },
       uMode: { value: mode },
-      uShallow: { value: new THREE.Color(0x76f0ea) },
-      uDeep: { value: new THREE.Color(0x21a7ea) },
-      uFoam: { value: new THREE.Color(0xffffff) },
+      uShallow: { value: new THREE.Color(0x62d8e4) },
+      uDeep: { value: new THREE.Color(0x1b8fd0) },
+      uFoam: { value: new THREE.Color(0xd6f3fc) },
     },
     vertexShader: /* glsl */`
       uniform float uTime;
@@ -498,9 +505,9 @@ function makeWaterMaterial(mode) {
         float wave = 0.5 + 0.5 * sin(vUv.y * 24.0 - t * 2.2 + sin(vUv.x * 14.0 + t * 0.6) * 1.6);
         vec3 col = mix(uDeep, uShallow, smoothstep(0.1, 0.85, across * 0.8 + n1 * 0.35));
         float streaks = smoothstep(0.62, 0.9, n1 * 0.6 + n2 * 0.5 + wave * 0.22);
-        col = mix(col, uFoam, streaks * (0.22 + across * 0.28));
+        col = mix(col, uFoam, streaks * (0.13 + across * 0.16));
         float sparkle = pow(max(0.0, sin(vUv.x * 60.0 + t * 2.0 + n1 * 9.0) * sin(vUv.y * 44.0 - t * 2.4 + n2 * 8.0)), 12.0);
-        col += vec3(1.0) * sparkle * 0.45;
+        col += uFoam * sparkle * 0.14;
         float edgeFoam;
         if (uMode > 0.5) {
           float r = length(vUv - 0.5) * 2.0;
@@ -509,8 +516,8 @@ function makeWaterMaterial(mode) {
         } else {
           edgeFoam = smoothstep(0.68, 0.99, across + (n1 - 0.5) * 0.22);
         }
-        col = mix(col, uFoam, edgeFoam * 0.7);
-        float alpha = mix(0.88, 0.97, edgeFoam);
+        col = mix(col, uFoam, edgeFoam * 0.48);
+        float alpha = mix(0.86, 0.96, edgeFoam);
         gl_FragColor = vec4(col, alpha);
         #include <colorspace_fragment>
       }
@@ -525,9 +532,9 @@ function makeWaterfallMaterial() {
     side: THREE.DoubleSide,
     uniforms: {
       uTime: { value: 0 },
-      uDeep: { value: new THREE.Color(0x37b6ee) },
-      uLight: { value: new THREE.Color(0xa8f5ff) },
-      uFoam: { value: new THREE.Color(0xffffff) },
+      uDeep: { value: new THREE.Color(0x2fa2d8) },
+      uLight: { value: new THREE.Color(0x7fd8ee) },
+      uFoam: { value: new THREE.Color(0xd4f2fb) },
     },
     vertexShader: /* glsl */`
       varying vec2 vUv;
@@ -556,9 +563,9 @@ function makeWaterfallMaterial() {
         float ribbons = 0.5 + 0.5 * sin(x * 34.0 + sin(y * 13.0 - t * 3.4) * 1.2 + hash(lane) * 5.0);
         float foam = smoothstep(0.3, 0.78, n * 0.58 + n2 * 0.34 + ribbons * 0.3 + y * 0.22);
         vec3 col = mix(uDeep, uLight, clamp(y * 0.55 + n * 0.45, 0.0, 1.0));
-        col = mix(col, uFoam, foam * 0.86);
+        col = mix(col, uFoam, foam * 0.56);
         float edge = smoothstep(0.0, 0.08, x) * smoothstep(1.0, 0.92, x);
-        float alpha = mix(0.86, 0.98, foam) * edge;
+        float alpha = mix(0.8, 0.95, foam) * edge;
         gl_FragColor = vec4(col, alpha);
         #include <colorspace_fragment>
       }
@@ -633,20 +640,20 @@ function buildWater(scene) {
   fall.renderOrder = 3;
   scene.add(fall);
 
-  // Foam rings and glow disc at the base of the falls
+  // Foam rings and faint mist at the base of the falls
   const foamMat = new THREE.MeshBasicMaterial({
-    color: 0xffffff, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide,
+    color: 0xd8f4fc, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide,
   });
   const foam1 = addMesh(scene, new THREE.RingGeometry(1.4, 3.6, 36), foamMat, [35, waterY + 0.07, -77.4], [1, 1, 1], [-Math.PI / 2, 0, 0], false, false);
   const foam2 = addMesh(scene, new THREE.RingGeometry(2.6, 4.7, 36), foamMat.clone(), [35, waterY + 0.065, -77.2], [1, 1, 1], [-Math.PI / 2, 0, 0], false, false);
-  foam2.material.opacity = 0.2;
+  foam2.material.opacity = 0.1;
   foam1.renderOrder = 4; foam2.renderOrder = 4;
   const glowTex = makeGlowDiscTexture();
   const mistSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, color: 0xf2fdff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending,
+    map: glowTex, color: 0xe9f9ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.NormalBlending,
   }));
   mistSprite.position.set(35, 1.9, -77.4);
-  mistSprite.scale.set(9, 5, 1);
+  mistSprite.scale.set(7.5, 4.2, 1);
   scene.add(mistSprite);
 
   // Little foam strips where river bends around rocks
@@ -662,9 +669,9 @@ function buildWater(scene) {
       foam1.scale.set(p1, p1, 1);
       const p2 = 1 + Math.sin(t * 1.8 + 1.2) * 0.09;
       foam2.scale.set(p2, p2, 1);
-      foam2.material.opacity = 0.17 + 0.06 * Math.sin(t * 2.0 + 0.6);
-      mistSprite.material.opacity = 0.33 + 0.06 * Math.sin(t * 1.7);
-      mistSprite.scale.set(8.6 + Math.sin(t * 1.1) * 0.6, 4.8 + Math.sin(t * 1.4) * 0.4, 1);
+      foam2.material.opacity = 0.08 + 0.04 * Math.sin(t * 2.0 + 0.6);
+      mistSprite.material.opacity = 0.12 + 0.035 * Math.sin(t * 1.7);
+      mistSprite.scale.set(7.2 + Math.sin(t * 1.1) * 0.5, 4.0 + Math.sin(t * 1.4) * 0.35, 1);
     },
   };
 }
@@ -786,7 +793,7 @@ function buildClouds(scene) {
     }
   }
   const geo = new THREE.SphereGeometry(1, 10, 7);
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xc4d9ff, emissiveIntensity: 0.42, fog: false });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xe9f3ff, emissive: 0x9cbbe3, emissiveIntensity: 0.18, fog: false });
   const inst = new THREE.InstancedMesh(geo, mat, puffs.length);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < puffs.length; i++) {
@@ -969,10 +976,10 @@ function buildCastle(scene, colliders) {
   addMesh(gate, G.box, trimMat, [0, 8.78, 15], [10.9, 0.32, 2.8]);
   addMesh(gate, G.box, plinthMat, [0, 6.05, 15], [10.7, 0.25, 2.65]);
   addMerlonLine(-4.25, 15, 4.25, 15, 8.92, true, 1.7);
-  // Golden sun emblem above the gate
+  // Purple knight emblem above the gate (matte so it never reads as a gem)
   addMesh(gate, new THREE.CircleGeometry(0.82, 28), gold, [0, 7.42, 16.29], [1, 1, 1], [0, 0, 0], false, false);
   addMesh(gate, new THREE.CircleGeometry(0.62, 28), toon(0x6f42d4), [0, 7.42, 16.31], [1, 1, 1], [0, 0, 0], false, false);
-  addMesh(gate, new THREE.OctahedronGeometry(1, 0), toon(0x7df0ff, { emissive: 0x2e9cb8, emissiveIntensity: 0.6 }), [0, 7.42, 16.37], [0.34, 0.34, 0.08], [0, 0, 0], false, false);
+  addMesh(gate, new THREE.OctahedronGeometry(1, 0), toon(0x8a6a4d, { flatShading: true }), [0, 7.42, 16.37], [0.34, 0.34, 0.08], [0, 0, 0], false, false);
   // Small hanging banners either side of the emblem
   for (const s of [-1, 1]) {
     const bGeo = new THREE.PlaneGeometry(0.72, 1.55, 2, 4);
@@ -1110,22 +1117,22 @@ function buildCastle(scene, colliders) {
 // ---------------------------------------------------------------------------
 // Floating islands and magical bounce flowers (pads)
 // ---------------------------------------------------------------------------
-function buildIslands(scene, colliders, platforms) {
+function buildIslands(scene, colliders, platforms, cameraBlockers = []) {
   const decor = {
     moss: {
       tree: [4.0, -3.4], treeCol: 0xff9dcc, bush: [-4.6, 2.0], bushCol: 0x4fc76e,
       flowers: [[3.9, 2.7, 0xff8cc6], [-4.5, 3.1, 0xffe066], [0.3, 5.5, 0xffffff], [4.8, -0.2, 0xc39bff]],
-      rocks: [[-2.4, 4.5], [4.4, 1.0]], shardCols: [0x6de9ff, 0xff8ad1, 0x8f7bff],
+      rocks: [[-2.4, 4.5], [4.4, 1.0]], stoneCols: [0x7a604c, 0x6f5846, 0x826852],
     },
     roost: {
       tree: [-3.5, -3.0], treeCol: 0xffb455, bush: [3.7, 3.4], bushCol: 0x66ca6d,
       flowers: [[-4.2, -0.2, 0xffe066], [2.2, 4.4, 0xff8cc6], [-0.8, 4.6, 0xffffff], [4.6, 0.7, 0xffa36b]],
-      rocks: [[-4.8, 1.6], [1.8, 4.9]], shardCols: [0xffd35a, 0x6de9ff, 0xff8ad1],
+      rocks: [[-4.8, 1.6], [1.8, 4.9]], stoneCols: [0x87694f, 0x755d48, 0x80654e],
     },
     crown: {
       tree: [4.4, -3.0], treeCol: 0xffd166, bush: [-4.0, 3.5], bushCol: 0x4fc76e,
       flowers: [[-4.8, -2.0, 0xffd35a], [1.5, 5.2, 0xff8cc6], [5.1, 1.2, 0xffffff], [-2.1, 5.4, 0xc39bff]],
-      rocks: [[4.6, 2.4], [-5.0, 1.0]], shardCols: [0xffd35a, 0x6de9ff, 0xfff1a8],
+      rocks: [[4.6, 2.4], [-5.0, 1.0]], stoneCols: [0x735b47, 0x85684f, 0x6d5644],
     },
   };
 
@@ -1134,6 +1141,11 @@ function buildIslands(scene, colliders, platforms) {
     g.position.set(isl.x, isl.top, isl.z);
     scene.add(g);
     const R = isl.r;
+    // Camera blocker for the whole island body (grass cap through rocky underside)
+    cameraBlockers.push({
+      type: 'circle', x: isl.x, z: isl.z, r: R * 0.98,
+      bottom: isl.top - 1.25 - R * 1.9, top: isl.top + 0.15, camTop: isl.top + 0.15, tag: 'island',
+    });
 
     // Grass cap (top surface exactly at local y = 0)
     const cap = addMesh(g, new THREE.CylinderGeometry(R, R * 0.95, 0.85, 14, 1, false), toon(0x6fd35a, { flatShading: true }), [0, -0.425, 0]);
@@ -1146,7 +1158,7 @@ function buildIslands(scene, colliders, platforms) {
     addMesh(g, new THREE.ConeGeometry(R * 0.5, rockH * 0.72, 7, 1), toon(0x745a9e, { flatShading: true }), [0.3, -1.5 - rockH * 0.36, 0.2], [1, 1, 1], [Math.PI, 0.9, 0]);
 
     // Magic rings on the lawn
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.NormalBlending });
     addMesh(g, new THREE.RingGeometry(R * 0.7, R * 0.76, 44), ringMat, [0, 0.035, 0], [1, 1, 1], [-Math.PI / 2, 0, 0], false, false);
     addMesh(g, new THREE.RingGeometry(R * 0.36, R * 0.4, 32), ringMat, [0, 0.036, 0], [1, 1, 1], [-Math.PI / 2, 0, 0], false, false);
 
@@ -1160,7 +1172,7 @@ function buildIslands(scene, colliders, platforms) {
     addMesh(tree, new THREE.IcosahedronGeometry(1, 1), toon(d.treeCol, { flatShading: true }), [0, 3.1, 0], [1.65, 1.45, 1.65]);
     addMesh(tree, new THREE.IcosahedronGeometry(1, 1), toon(d.treeCol, { flatShading: true, emissive: d.treeCol, emissiveIntensity: 0.06 }), [0.95, 2.65, 0.25], [1.0, 0.9, 1.0]);
     addMesh(tree, new THREE.IcosahedronGeometry(1, 1), toon(d.treeCol, { flatShading: true }), [-0.85, 2.8, -0.25], [0.95, 0.85, 0.95]);
-    colliders.push({ type: 'circle', x: isl.x + d.tree[0], z: isl.z + d.tree[1], r: 0.52, top: isl.top + 5.2, camTop: isl.top + 5.5, tag: 'island-tree' });
+    colliders.push({ type: 'circle', x: isl.x + d.tree[0], z: isl.z + d.tree[1], r: 0.52, top: isl.top + 5.2, bottom: isl.top, camTop: isl.top + 5.5, tag: 'island-tree' });
 
     // bush
     addMesh(g, new THREE.IcosahedronGeometry(1, 1), toon(d.bushCol, { flatShading: true }), [d.bush[0], 0.55, d.bush[1]], [1.15, 0.8, 1.15]);
@@ -1169,8 +1181,8 @@ function buildIslands(scene, colliders, platforms) {
     // flowers
     for (const [fx, fz, col] of d.flowers) {
       addMesh(g, G.cylLow, toon(0x4da65a), [fx, 0.24, fz], [0.035, 0.5, 0.035], [0, 0, 0], false, false);
-      addMesh(g, new THREE.OctahedronGeometry(1, 0), toon(col, { emissive: col, emissiveIntensity: 0.2 }), [fx, 0.56, fz], [0.24, 0.16, 0.24], [0, fx, 0], false, false);
-      addMesh(g, new THREE.OctahedronGeometry(1, 0), toon(0xffe066), [fx, 0.62, fz], [0.085, 0.07, 0.085], [0, 0, 0], false, false);
+      addMesh(g, new THREE.OctahedronGeometry(1, 0), toon(col, { flatShading: true }), [fx, 0.56, fz], [0.24, 0.16, 0.24], [0, fx, 0], false, false);
+      addMesh(g, new THREE.OctahedronGeometry(1, 0), toon(0x8a6a45, { flatShading: true }), [fx, 0.62, fz], [0.08, 0.06, 0.08], [0, 0, 0], false, false);
     }
 
     // rocks
@@ -1185,7 +1197,7 @@ function buildIslands(scene, colliders, platforms) {
       addMesh(g, new THREE.ConeGeometry(0.11, 0.55, 4), toon(i % 2 ? 0x71ce5e : 0x5fbd55), [Math.cos(a) * rad, 0.26, Math.sin(a) * rad], [1, 0.8 + (i % 3) * 0.18, 1], [0, a, 0.08], false, false);
     }
 
-    // hanging vines and crystals
+    // hanging vines and leaves
     for (let i = 0; i < 5; i++) {
       const a = i * 1.35 + 0.4;
       const rad = R * (0.84 + 0.07 * (i % 2));
@@ -1194,16 +1206,17 @@ function buildIslands(scene, colliders, platforms) {
       addMesh(g, new THREE.CylinderGeometry(0.07, 0.035, len, 5), toon(0x4dae70, { flatShading: true }), [vx, -0.95 - len / 2, vz], [1, 1, 1], [0.08 * Math.sin(a), 0, 0.08 * Math.cos(a)], false, false);
       addMesh(g, new THREE.OctahedronGeometry(1, 0), toon(0x79d977, { flatShading: true }), [vx + 0.12 * Math.sin(a), -0.95 - len * 0.55, vz - 0.12 * Math.cos(a)], [0.32, 0.12, 0.22], [0.3, a, 0.2], false, false);
     }
-    const orbitShards = [];
+    // Dull brown orbiting stones — only collectible gems should sparkle.
+    const orbitStones = [];
     for (let i = 0; i < 3; i++) {
-      const col = d.shardCols[i];
-      const shard = addMesh(g, new THREE.OctahedronGeometry(1, 0), toon(col, { flatShading: true, emissive: col, emissiveIntensity: 0.55, transparent: true, opacity: 0.94 }),
+      const col = d.stoneCols[i];
+      const shard = addMesh(g, new THREE.OctahedronGeometry(1, 0), toon(col, { flatShading: true }),
         [R * 0.9, -2.0 - i * 0.7, 0], [0.5, 0.95, 0.5], [0.3, 0, 0.3], false, false);
-      orbitShards.push({ mesh: shard, angle: i * 2.1 + 0.4, radius: R * (0.86 + 0.08 * i), y: -1.8 - i * 0.85, speed: 0.16 + i * 0.05 });
+      orbitStones.push({ mesh: shard, angle: i * 2.1 + 0.4, radius: R * (0.86 + 0.08 * i), y: -1.8 - i * 0.85, speed: 0.16 + i * 0.05 });
     }
 
     platforms.push({ type: 'circle', x: isl.x, z: isl.z, r: R - 0.32, top: isl.top, id: 'island-' + isl.id });
-    isl._orbit = orbitShards;
+    isl._orbit = orbitStones;
   }
 }
 
@@ -1237,9 +1250,9 @@ function buildPads(scene, arcs, colliders) {
     const rim = addMesh(g, new THREE.TorusGeometry(0.92, 0.085, 8, 26), goldMat, [0, 1.34, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
     // little golden star hovering above
     const star = addMesh(g, new THREE.OctahedronGeometry(1, 0), standard(0xffe074, { roughness: 0.25, metalness: 0.3, emissive: 0xffa600, emissiveIntensity: 0.7 }), [0, 3.15, 0], [0.24, 0.36, 0.24], [0, 0.4, 0.2], false, false);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.NormalBlending }));
     glow.position.set(0, 1.3, 0);
-    glow.scale.set(4.8, 2.8, 1);
+    glow.scale.set(4.0, 2.2, 1);
     g.add(glow);
     // tiny ring of flowers planted around stone
     for (let i = 0; i < 4; i++) {
@@ -1366,7 +1379,7 @@ function blockDistanceToLayout(x, z, opts = {}) {
   return false;
 }
 
-function buildNature(scene, colliders, islands, windmill) {
+function buildNature(scene, colliders, islands, windmill, cameraBlockers = []) {
   // ---------------- Trees ----------------
   const trees = [];
   const forestNoise = (x, z) => 0.55 + 0.45 * Math.sin(x * 0.09 + 1.1) * Math.cos(z * 0.08 - 0.5);
@@ -1584,7 +1597,7 @@ function buildNature(scene, colliders, islands, windmill) {
   const flowerTotal = 440;
   const stems = new THREE.InstancedMesh(stemGeo, new THREE.MeshLambertMaterial({ color: 0x4ea65c }), flowerTotal);
   const petals = new THREE.InstancedMesh(petalGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), flowerTotal);
-  const centers = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffe066, emissive: 0x8a5a00, emissiveIntensity: 0.25 }), flowerTotal);
+  const centers = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x8a6a45, flatShading: true }), flowerTotal);
   let fi = 0, ftries = 0;
   const tmpCol = new THREE.Color();
   while (fi < flowerTotal && ftries < 13000) {
@@ -1615,8 +1628,8 @@ function buildNature(scene, colliders, islands, windmill) {
     dummy.updateMatrix();
     petals.setMatrixAt(fi, dummy.matrix);
     petals.setColorAt(fi, tmpCol);
-    dummy.position.set(x, g + 0.495, z);
-    dummy.scale.set(sc * 0.62, sc * 0.46, sc * 0.62);
+    dummy.position.set(x, g + 0.47, z);
+    dummy.scale.set(sc * 0.28, sc * 0.2, sc * 0.28);
     dummy.updateMatrix();
     centers.setMatrixAt(fi, dummy.matrix);
     fi++;
@@ -1793,6 +1806,16 @@ function buildNature(scene, colliders, islands, windmill) {
     const board = addMesh(g, new THREE.PlaneGeometry(1, 1), mat, [0, 2.25, 0.1], [w, h, 1], [0, 0, 0], true, false);
     addMesh(g, G.box, toon(0x7e5337), [0, 2.25, 0], [w + 0.12, h + 0.08, 0.1]);
     board.renderOrder = 2;
+    // Camera-only blockers so the lens never clips through the post or board.
+    cameraBlockers.push({ type: 'circle', x, z, r: 0.24, bottom: gy, top: gy + 2.12, camTop: gy + 2.12, tag: 'sign-post' });
+    const boardY = gy + 2.25;
+    for (let i = -2; i <= 2; i++) {
+      const off = i * w * 0.21;
+      cameraBlockers.push({
+        type: 'circle', x: x + Math.cos(ry) * off, z: z - Math.sin(ry) * off, r: 0.32,
+        bottom: boardY - h * 0.5, top: boardY + h * 0.5, camTop: boardY + h * 0.5, tag: 'sign-board',
+      });
+    }
     return g;
   }
   addSign(3.65, 47.6, ['Cinderstone Keep', 'straight ahead ↑'], -0.1, 2.75);
@@ -1809,17 +1832,18 @@ function buildNature(scene, colliders, islands, windmill) {
 // ---------------------------------------------------------------------------
 export function buildWorld(scene, opts = {}) {
   const colliders = [];
+  const cameraBlockers = [];
   const platforms = [];
   const shadowSize = opts.shadowSize ?? 2048;
 
   const skyInfo = buildSky(scene);
 
-  // Lights
-  const hemi = new THREE.HemisphereLight(0xd9f1ff, 0x7ebc62, 1.45);
+  // Lights (balanced for ACES tone mapping so bright surfaces stay colorful)
+  const hemi = new THREE.HemisphereLight(0xcfe6f8, 0x659a52, 0.72);
   scene.add(hemi);
-  const ambient = new THREE.AmbientLight(0xffffff, 0.16);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.06);
   scene.add(ambient);
-  const sun = new THREE.DirectionalLight(0xfff1d2, 2.55);
+  const sun = new THREE.DirectionalLight(0xffe8c2, 1.25);
   const sunOffset = new THREE.Vector3(-34, 54, 26);
   sun.position.copy(sunOffset);
   sun.castShadow = true;
@@ -1842,10 +1866,11 @@ export function buildWorld(scene, opts = {}) {
   buildMountains(scene);
   const clouds = buildClouds(scene);
   const castle = buildCastle(scene, colliders);
-  buildIslands(scene, colliders, platforms);
+  buildIslands(scene, colliders, platforms, cameraBlockers);
   const pads = buildPads(scene, LAYOUT.arcs, colliders);
   const windmill = buildWindmill(scene, colliders);
-  const nature = buildNature(scene, colliders, null, windmill);
+  const nature = buildNature(scene, colliders, null, windmill, cameraBlockers);
+  const camBlockers = colliders.concat(cameraBlockers);
 
   const glowTex = makeGlowDiscTexture();
   let mistAcc = 0;
@@ -1912,7 +1937,7 @@ export function buildWorld(scene, opts = {}) {
       p.rim.scale.setScalar(1 + 0.05 * idle + 0.12 * p.press);
       p.star.position.y = 3.12 + Math.sin(t * 2.2 + p.phase) * 0.2 - 0.5 * p.press;
       p.star.rotation.y += dt * 1.7;
-      p.glow.material.opacity = 0.24 + 0.06 * Math.sin(t * 2.6 + p.phase) + 0.16 * p.press;
+      p.glow.material.opacity = 0.11 + 0.03 * Math.sin(t * 2.6 + p.phase) + 0.08 * p.press;
     }
 
     if (!fx) return;
@@ -1949,7 +1974,8 @@ export function buildWorld(scene, opts = {}) {
   }
 
   return {
-    terrain, paths, water, clouds, castle, windmill, nature, pads, platforms, colliders,
+    terrain, paths, water, clouds, castle, windmill, nature, pads, platforms, colliders, cameraBlockers, camBlockers,
+    islands: WORLD.islands,
     sun, sunOffset, hemi, ambient, skyInfo, update,
   };
 }
