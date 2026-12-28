@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fe3ff"/>
+      <stop offset="0.55" stop-color="#63b9fb"/>
+      <stop offset="1" stop-color="#6a5ce0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.44" r="0.55">
+      <stop offset="0" stop-color="#fff8c9" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#ffe58a" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffe58a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="head" x1="0.25" y1="0.1" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#a77cff"/>
+      <stop offset="0.5" stop-color="#7b4be8"/>
+      <stop offset="1" stop-color="#5b2fc0"/>
+    </linearGradient>
+    <linearGradient id="horn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4c9"/>
+      <stop offset="1" stop-color="#ffc247"/>
+    </linearGradient>
+    <linearGradient id="muzzle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0c4"/>
+      <stop offset="1" stop-color="#ffcf8a"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff9fd0"/>
+      <stop offset="1" stop-color="#ff5fb0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- sky -->
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="256" cy="232" r="230" fill="url(#glow)"/>
+
+  <!-- clouds -->
+  <g fill="#ffffff" opacity="0.82">
+    <ellipse cx="74" cy="116" rx="46" ry="20"/>
+    <ellipse cx="106" cy="102" rx="30" ry="20"/>
+    <ellipse cx="44" cy="102" rx="24" ry="16"/>
+    <ellipse cx="438" cy="146" rx="44" ry="18"/>
+    <ellipse cx="410" cy="132" rx="28" ry="18"/>
+    <ellipse cx="466" cy="132" rx="22" ry="14"/>
+  </g>
+
+  <!-- hills -->
+  <ellipse cx="92" cy="528" rx="250" ry="150" fill="#62cc66"/>
+  <ellipse cx="430" cy="536" rx="270" ry="158" fill="#4fbb5c"/>
+  <ellipse cx="256" cy="560" rx="235" ry="136" fill="#7edc72"/>
+
+  <!-- wings behind the head -->
+  <g>
+    <path d="M150 320 C 84 300, 46 244, 46 186 C 96 190, 138 226, 170 278 Z" fill="url(#wing)" stroke="#ffe7ad" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M362 320 C 428 300, 466 244, 466 186 C 416 190, 374 226, 342 278 Z" fill="url(#wing)" stroke="#ffe7ad" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+
+  <!-- horns -->
+  <g stroke="#e7a52e" stroke-width="8" stroke-linejoin="round">
+    <path d="M186 168 C 168 118, 176 84, 204 62 C 216 98, 226 132, 238 162 Z" fill="url(#horn)"/>
+    <path d="M326 168 C 344 118, 336 84, 308 62 C 296 98, 286 132, 274 162 Z" fill="url(#horn)"/>
+  </g>
+
+  <!-- ear fins -->
+  <g fill="#ff7fbd" stroke="#ffe7ad" stroke-width="7" stroke-linejoin="round">
+    <path d="M128 244 C 98 230, 78 204, 74 176 C 104 178, 134 198, 154 226 Z"/>
+    <path d="M384 244 C 414 230, 434 204, 438 176 C 408 178, 378 198, 358 226 Z"/>
+  </g>
+
+  <!-- head -->
+  <ellipse cx="256" cy="288" rx="156" ry="138" fill="url(#head)"/>
+  <ellipse cx="256" cy="246" rx="118" ry="72" fill="#b593ff" opacity="0.32"/>
+
+  <!-- crest spike -->
+  <path d="M256 118 L282 168 L256 188 L230 168 Z" fill="url(#horn)" stroke="#e7a52e" stroke-width="7" stroke-linejoin="round"/>
+
+  <!-- cheeks -->
+  <ellipse cx="140" cy="332" rx="26" ry="17" fill="#ff7cc4" opacity="0.75"/>
+  <ellipse cx="372" cy="332" rx="26" ry="17" fill="#ff7cc4" opacity="0.75"/>
+
+  <!-- eyes -->
+  <g>
+    <ellipse cx="202" cy="272" rx="38" ry="46" fill="#ffffff"/>
+    <ellipse cx="310" cy="272" rx="38" ry="46" fill="#ffffff"/>
+    <ellipse cx="208" cy="280" rx="22" ry="30" fill="#24133f"/>
+    <ellipse cx="304" cy="280" rx="22" ry="30" fill="#24133f"/>
+    <circle cx="199" cy="264" r="10" fill="#ffffff"/>
+    <circle cx="295" cy="264" r="10" fill="#ffffff"/>
+    <circle cx="217" cy="294" r="5" fill="#ffffff"/>
+    <circle cx="313" cy="294" r="5" fill="#ffffff"/>
+  </g>
+
+  <!-- eyebrows -->
+  <path d="M166 224 Q 198 210 232 222" fill="none" stroke="#41218f" stroke-width="11" stroke-linecap="round"/>
+  <path d="M346 224 Q 314 210 280 222" fill="none" stroke="#41218f" stroke-width="11" stroke-linecap="round"/>
+
+  <!-- muzzle -->
+  <ellipse cx="256" cy="350" rx="88" ry="58" fill="url(#muzzle)"/>
+  <ellipse cx="238" cy="336" rx="8" ry="6" fill="#6a3fb0"/>
+  <ellipse cx="274" cy="336" rx="8" ry="6" fill="#6a3fb0"/>
+  <path d="M220 356 Q 256 390 292 356" fill="none" stroke="#5a2c8f" stroke-width="10" stroke-linecap="round"/>
+  <path d="M246 381 Q 256 388 266 381 L 256 372 Z" fill="#ff7fbd"/>
+
+  <!-- sparkles -->
+  <g fill="#fff6c2">
+    <path d="M92 198 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7 z"/>
+    <path d="M424 300 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5 z"/>
+    <path d="M416 62 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 z" opacity="0.9"/>
+  </g>
+</svg>

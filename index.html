@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#6ec8ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ember the Dragon" />
+  <meta name="description" content="Ember the Dragon — a cozy 3D collectathon platformer. Collect 100 gems, rescue 5 baby dragons, and explore a bright open world. Works offline." />
+  <title>Ember the Dragon</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- Shared SVG icon symbols -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-butterfly" viewBox="0 0 64 64">
+        <path d="M31 31C26 17 13 8 7 12c-6 4-3 18 4 23 4 3 12 2 20-1z" fill="currentColor"/>
+        <path d="M33 31c5-14 18-23 24-19 6 4 3 18-4 23-4 3-12 2-20-1z" fill="currentColor"/>
+        <path d="M31 34c-8-1-16 2-18 8-2 6 2 11 7 10 5-1 9-9 11-18z" fill="currentColor" opacity=".82"/>
+        <path d="M33 34c8-1 16 2 18 8 2 6-2 11-7 10-5-1-9-9-11-18z" fill="currentColor" opacity=".82"/>
+        <ellipse cx="32" cy="33" rx="2.6" ry="10" fill="#2a184d"/>
+        <path d="M30 24c-2-4-5-6-8-7M34 24c2-4 5-6 8-7" fill="none" stroke="#2a184d" stroke-width="2.2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-gem" viewBox="0 0 64 64">
+        <path d="M32 5 55 24 32 59 9 24z" fill="currentColor"/>
+        <path d="M32 5 41 24 32 59 23 24z" fill="#fff" opacity=".34"/>
+        <path d="M9 24h46" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+        <path d="M32 5 23 24l9 35 9-35z" fill="none" stroke="#fff" stroke-width="2" opacity=".3"/>
+      </symbol>
+      <symbol id="i-baby" viewBox="0 0 64 64">
+        <path d="M14 58c0-7 5-11 11-12h14c6 1 11 5 11 12z" fill="currentColor"/>
+        <path d="M17 30c0-10 7-17 15-17s15 7 15 17-7 18-15 18-15-8-15-18z" fill="currentColor"/>
+        <path d="M21 16c-5-4-7-9-6-13 4 0 8 3 11 8zM43 16c5-4 7-9 6-13-4 0-8 3-11 8z" fill="#ffe08a" stroke="#3b2367" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="25" cy="30" r="3.4" fill="#241440"/><circle cx="39" cy="30" r="3.4" fill="#241440"/>
+        <circle cx="26.2" cy="28.8" r="1.1" fill="#fff"/><circle cx="40.2" cy="28.8" r="1.1" fill="#fff"/>
+        <path d="M27 39c3 2 7 2 10 0" fill="none" stroke="#3b2367" stroke-width="2.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-flame" viewBox="0 0 64 64">
+        <path d="M34 5c2 13 15 17 15 33 0 12-8 21-18 21S13 51 13 39c0-8 4-13 9-17 1 6 3 9 6 11-1-12 4-21 6-28z" fill="currentColor"/>
+        <path d="M32 33c1 6 7 9 7 16 0 5-3 9-8 9s-8-4-8-9c0-4 2-7 5-9 0 3 1 4 2 5 0-5 1-8 2-12z" fill="#fff3b0" opacity=".92"/>
+      </symbol>
+      <symbol id="i-bolt" viewBox="0 0 64 64">
+        <path d="M36 5 12 36h16l-3 23 27-34H35z" fill="currentColor"/>
+        <path d="M33 12 21 29h10l-1 8 13-17H32z" fill="#fff" opacity=".32"/>
+      </symbol>
+      <symbol id="i-jump" viewBox="0 0 64 64">
+        <path d="M32 5 52 27H40v14H24V27H12z" fill="currentColor"/>
+        <path d="M14 50h36v7H14z" fill="currentColor" opacity=".55"/>
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 64 64">
+        <rect x="16" y="10" width="12" height="44" rx="5" fill="currentColor"/>
+        <rect x="36" y="10" width="12" height="44" rx="5" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-sound" viewBox="0 0 64 64">
+        <path d="M9 25h11L36 12v40L20 39H9z" fill="currentColor"/>
+        <path d="M43 22c4 5 4 15 0 20M49 15c8 9 8 25 0 34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-mute" viewBox="0 0 64 64">
+        <path d="M8 25h11L35 12v40L19 39H8z" fill="currentColor"/>
+        <path d="M43 24l14 16M57 24 43 40" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-fullscreen" viewBox="0 0 64 64">
+        <path d="M10 24V10h14M54 24V10H40M10 40v14h14M54 40v14H40" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-star" viewBox="0 0 64 64">
+        <path d="m32 5 8.2 17 18.8 2.5-13.7 13 3.4 18.6L32 47.5 15.3 56.1 18.7 37.5 5 24.5 23.8 22z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-heart" viewBox="0 0 64 64">
+        <path d="M32 56S7 40 7 22c0-8 6-14 13-14 5 0 9 3 12 7 3-4 7-7 12-7 7 0 13 6 13 14 0 18-25 34-25 34z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-crown" viewBox="0 0 64 64">
+        <path d="M8 48 5 19l14 11L32 8l13 22 14-11-3 29z" fill="currentColor"/>
+        <rect x="8" y="51" width="48" height="6" rx="3" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-paw" viewBox="0 0 64 64">
+        <ellipse cx="32" cy="42" rx="13" ry="11" fill="currentColor"/>
+        <circle cx="15" cy="30" r="6" fill="currentColor"/><circle cx="25" cy="19" r="6" fill="currentColor"/>
+        <circle cx="39" cy="19" r="6" fill="currentColor"/><circle cx="49" cy="30" r="6" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 64 64">
+        <path d="M14 14 50 50M50 14 14 50" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Ember the Dragon game view"></canvas>
+
+    <!-- Loading veil -->
+    <div id="loading-screen">
+      <div class="loader-dragon"><svg viewBox="0 0 64 64"><use href="#i-baby"/></svg></div>
+      <div class="loader-title">Ember the Dragon</div>
+      <div class="loader-bar"><i></i></div>
+      <div class="loader-sub">Waking the valley…</div>
+    </div>
+
+    <!-- Title screen -->
+    <section id="title-screen" class="hidden" aria-label="Title screen">
+      <div class="title-top">
+        <div class="brand-pill"><span class="brand-spark">✦</span> A cozy big-world adventure</div>
+        <div class="title-icons">
+          <button id="title-sound-btn" class="icon-btn glass" aria-label="Toggle sound" title="Sound">
+            <svg><use href="#i-sound"/></svg>
+          </button>
+          <button id="title-fullscreen-btn" class="icon-btn glass" aria-label="Fullscreen" title="Fullscreen">
+            <svg><use href="#i-fullscreen"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="title-content">
+        <div class="logo-wrap">
+          <div class="logo-kicker"><span>✦</span> A tiny dragon. A giant world. <span>✦</span></div>
+          <h1 class="logo" aria-label="Ember the Dragon">
+            <span class="logo-ember" data-text="Ember">Ember</span>
+            <span class="logo-sub"><em>the</em><span class="logo-dragon" data-text="Dragon">Dragon</span></span>
+          </h1>
+          <p class="tagline">Glide over sunlit hills, outsmart grumpy knights, and bring five baby dragons safely home.</p>
+          <div class="feature-chips" aria-label="Game features">
+            <span class="fchip"><svg><use href="#i-gem"/></svg>100 gems</span>
+            <span class="fchip"><svg><use href="#i-baby"/></svg>5 baby dragons</span>
+            <span class="fchip"><svg><use href="#i-paw"/></svg>Sheep &amp; knights</span>
+            <span class="fchip"><svg><use href="#i-heart"/></svg>No ads · No purchases</span>
+          </div>
+          <div class="play-wrap">
+            <button id="play-btn" class="btn-play" aria-label="Play">
+              <span class="play-icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32"><path d="M9 5.5v21a1.5 1.5 0 0 0 2.3 1.3l16-10.5a1.5 1.5 0 0 0 0-2.6l-16-10.5A1.5 1.5 0 0 0 9 5.5z" fill="currentColor"/></svg>
+              </span>
+              <span class="play-text">Play</span>
+            </button>
+            <div class="play-meta">
+              <span id="save-meta">A brand-new adventure</span>
+              <button id="new-game-btn" class="link-btn hidden" type="button">Start fresh</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="title-footer">
+        <div class="offline-note"><span class="status-dot"></span><span id="offline-note-text">Works offline · Autosaves as you play</span></div>
+        <div class="title-desktop-hint" id="title-desktop-hint">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>Space</kbd> Jump / hold to glide</span>
+          <span><kbd>F</kbd> Fire</span>
+          <span><kbd>Shift</kbd> Charge</span>
+        </div>
+        <div class="title-touch-hint" id="title-touch-hint">Best with headphones · Portrait or landscape</div>
+      </div>
+    </section>
+
+    <!-- In-game HUD -->
+    <section id="hud" class="hidden" aria-label="Game status">
+      <div class="hud-top">
+        <div class="hud-cluster">
+          <div class="hud-chip health-chip" id="health-chip" title="Lumi the butterfly is your health">
+            <span class="chip-icon butterfly-icon"><svg><use href="#i-butterfly"/></svg></span>
+            <span class="chip-body">
+              <span class="chip-caption">Lumi</span>
+              <span class="hp-pips" id="hp-pips"><i></i><i></i><i></i></span>
+            </span>
+          </div>
+          <div class="hud-chip gem-chip" id="gem-chip">
+            <span class="chip-icon gem-icon"><svg><use href="#i-gem"/></svg></span>
+            <span class="chip-num" id="gem-count">0</span><span class="chip-total">/100</span>
+          </div>
+        </div>
+        <div class="hud-cluster">
+          <div class="hud-chip baby-chip" id="baby-chip">
+            <span class="chip-icon baby-icon"><svg><use href="#i-baby"/></svg></span>
+            <span class="chip-num" id="baby-count">0</span><span class="chip-total">/5</span>
+          </div>
+          <button id="pause-btn" class="icon-btn hud-icon" aria-label="Pause game" title="Pause">
+            <svg><use href="#i-pause"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="hint-pill" class="hint-pill hidden"></div>
+      <div id="save-indicator" class="save-indicator"><span class="save-dot"></span>Saved</div>
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+    </section>
+
+    <!-- Virtual touch controls -->
+    <section id="touch-controls" class="hidden" aria-label="Touch controls">
+      <div id="joystick" class="joystick" aria-label="Movement joystick">
+        <div class="joy-base"></div>
+        <div class="joy-ring"></div>
+        <span class="joy-arrow n">▲</span><span class="joy-arrow s">▼</span><span class="joy-arrow w">◀</span><span class="joy-arrow e">▶</span>
+        <div id="joystick-knob" class="joy-knob"><span></span></div>
+      </div>
+      <div class="action-cluster">
+        <button id="btn-fire" class="action-btn fire-btn" type="button" aria-label="Breathe fire">
+          <svg><use href="#i-flame"/></svg><span>Fire</span>
+        </button>
+        <button id="btn-charge" class="action-btn charge-btn" type="button" aria-label="Charge dash">
+          <svg><use href="#i-bolt"/></svg><span>Charge</span>
+        </button>
+        <button id="btn-jump" class="action-btn jump-btn" type="button" aria-label="Jump, hold in air to glide">
+          <svg><use href="#i-jump"/></svg><span>Jump</span>
+          <small>hold to glide</small>
+        </button>
+      </div>
+    </section>
+
+    <!-- Desktop control hints -->
+    <div id="desktop-hints" class="hidden" aria-hidden="true">
+      <span><kbd>WASD</kbd> Move</span>
+      <span><kbd>Space</kbd> Jump / hold to glide</span>
+      <span><kbd>F</kbd> Fire</span>
+      <span><kbd>Shift</kbd> Charge</span>
+      <span><kbd>Drag</kbd> Look</span>
+      <span><kbd>Esc</kbd> Pause</span>
+    </div>
+
+    <!-- Respawn / transition flash -->
+    <div id="fade-screen"></div>
+
+    <!-- Pause overlay -->
+    <div id="pause-screen" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card pause-card">
+        <div id="pause-main">
+          <div class="modal-kicker">Adventure paused</div>
+          <h2 id="pause-title">Take a breather</h2>
+          <div class="pause-stats">
+            <div class="pstat"><span class="pstat-icon gem"><svg><use href="#i-gem"/></svg></span><b id="pause-gems">0</b><small>gems</small></div>
+            <div class="pstat"><span class="pstat-icon baby"><svg><use href="#i-baby"/></svg></span><b id="pause-babies">0</b><small>babies</small></div>
+            <div class="pstat"><span class="pstat-icon star"><svg><use href="#i-star"/></svg></span><b id="pause-enemies">0</b><small>baddies</small></div>
+            <div class="pstat"><span class="pstat-icon heart"><svg><use href="#i-heart"/></svg></span><b id="pause-time">0:00</b><small>played</small></div>
+          </div>
+          <div class="modal-actions">
+            <button id="resume-btn" class="btn primary big" type="button">Resume adventure</button>
+            <div class="btn-row">
+              <button id="mute-btn" class="btn soft" type="button"><svg><use href="#i-sound"/></svg><span>Sound: On</span></button>
+              <button id="fullscreen-btn" class="btn soft" type="button"><svg><use href="#i-fullscreen"/></svg><span>Fullscreen</span></button>
+            </div>
+            <button id="exit-btn" class="btn soft" type="button">Save &amp; return to title</button>
+            <button id="reset-btn" class="btn danger-ghost" type="button">Start a new game</button>
+          </div>
+          <p class="micro">Progress saves automatically on this device. Works offline. No ads, no energy, no in-app purchases.</p>
+        </div>
+        <div id="pause-confirm" class="hidden">
+          <div class="modal-kicker danger">Start over?</div>
+          <h2>Erase this adventure?</h2>
+          <p class="confirm-copy">This resets all 100 gems, rescued baby dragons, defeated enemies and your checkpoint. It can’t be undone.</p>
+          <div class="modal-actions">
+            <button id="confirm-reset-btn" class="btn danger big" type="button">Yes, start fresh</button>
+            <button id="cancel-reset-btn" class="btn soft" type="button">Keep my adventure</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory overlay -->
+    <div id="victory-screen" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div class="confetti" id="confetti"></div>
+      <div class="modal-card victory-card">
+        <div class="victory-rays"></div>
+        <div class="victory-crest"><svg><use href="#i-crown"/></svg></div>
+        <div class="modal-kicker gold">Valley restored</div>
+        <h2 id="victory-title">Hooray for Ember!</h2>
+        <p class="victory-copy">All 100 gems are sparkling in your satchel and all five baby dragons are flying home beside you. Cinderstone Valley is bright again!</p>
+        <div class="victory-stars">★★★★★</div>
+        <div class="victory-stats">
+          <div><b>100</b><small>gems</small></div>
+          <div><b>5 / 5</b><small>babies rescued</small></div>
+          <div><b id="victory-enemies">0</b><small>baddies bounced</small></div>
+          <div><b id="victory-time">0:00</b><small>adventure time</small></div>
+        </div>
+        <div class="modal-actions">
+          <button id="keep-playing-btn" class="btn primary big" type="button">Keep exploring</button>
+          <button id="victory-title-btn" class="btn soft" type="button">Return to title</button>
+        </div>
+        <p class="micro">Thank you for playing Ember the Dragon.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
