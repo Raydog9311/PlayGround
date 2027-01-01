@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07111c"><title>Breakaway Hockey 27</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="rink"></canvas>
+  <div class="vignette"></div>
+  <header class="topbar"><a class="brand" href="#" id="home"><span class="brand-mark">B</span><span>BREAKAWAY <b>27</b><small>HOCKEY LEAGUE</small></span></a><div class="top-meta"><span class="online"><i></i> OFFLINE READY</span><span class="season-pill">SEASON <b id="seasonNum">01</b></span><button class="icon-btn" id="soundBtn" aria-label="Sound">♫</button></div></header>
+  <section class="screen home-screen" id="homeScreen">
+    <div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> YOUR ICE. YOUR LEGACY.</div><h1>OWN THE<br><em>BREAKAWAY.</em></h1><p>Every shift writes your story. Lace up and leave it all on the ice.</p><div class="hero-actions"><button class="primary" data-mode="quick"><span>DROP THE PUCK</span><b>→</b></button><button class="quiet" data-panel="modes">EXPLORE MODES <span>↗</span></button></div></div>
+    <div class="feature-card"><div class="feature-top"><span class="live-dot"></span> FEATURED MATCHUP <span class="feature-date">TONIGHT · 7:30 PM</span></div><div class="matchup"><div class="team"><div class="team-logo logo-w">W</div><div><b>WOLVES</b><small>NORTH DIVISION</small></div></div><span class="versus">VS</span><div class="team away"><div class="team-logo logo-f">F</div><div><b>FALCONS</b><small>SOUTH DIVISION</small></div></div></div><div class="feature-bottom"><span>◉ <b>5,214</b> IN ATTENDANCE</span><span>RIVERMARK ARENA</span></div></div>
+    <div class="home-bottom"><div class="next-game"><span class="mini-label">NEXT UP</span><b>Wolves <i>vs</i> Falcons</b><small>Quick game · 3 periods</small></div><div class="stat-card"><span>CAREER WINS</span><b id="careerWins">00</b><i>↑ BUILD YOUR LEGACY</i></div><div class="stat-card"><span>CHAMPIONSHIPS</span><b id="champions">00</b><i>THE CUP AWAITS</i></div><div class="home-hint">◈&nbsp; BUILT FOR THE BIG MOMENTS</div></div>
+    <nav class="dock"><button class="dock-item active" data-panel="home"><span>⌂</span>HOME</button><button class="dock-item" data-panel="modes"><span>▤</span>GAME MODES</button><button class="dock-item" data-panel="franchise"><span>♜</span>FRANCHISE</button><button class="dock-item" data-panel="career"><span>♙</span>MY CAREER</button><button class="dock-item" data-panel="settings"><span>⚙</span>SETTINGS</button></nav>
+  </section>
+  <section class="screen panel-screen hidden" id="panelScreen"><button class="back-btn" id="backHome">← BACK TO HOME</button><div id="panelContent"></div></section>
+  <section class="game-screen hidden" id="gameScreen"><div class="game-hud"><div class="hud-score"><b class="hud-team">WOL</b><strong id="score">0 <i>—</i> 0</strong><b class="hud-team away">FAL</b></div><div class="hud-clock"><span id="periodLabel">1ST PERIOD</span><b id="clock">20:00</b><span id="gameState">FACEOFF</span></div><button class="pause-btn" id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">FACEOFF · PLAY!</div><div class="game-bottom-hud"><div class="player-indicator"><span class="player-avatar">12</span><div><small>CONTROLLED PLAYER</small><b id="playerName">JAX MERCER</b></div><span class="stamina"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="game-tip">USE <b>◉</b> TO MOVE · FIND YOUR LANE</div></div><div class="controls"><div class="joystick" id="joystick"><div class="joy-ring"></div><div class="joy-knob" id="joyKnob"></div></div><div class="action-controls"><button class="action-btn switch" data-action="switch"><span>⇄</span><small>SWITCH</small></button><button class="action-btn burst" data-action="burst"><span>»</span><small>BURST</small></button><button class="action-btn hit" data-action="hit"><span>✦</span><small>HIT</small></button><button class="action-btn pass" data-action="pass"><span>⌁</span><small>PASS</small></button><button class="action-btn shoot" data-action="shoot"><span>↗</span><small>SHOOT</small></button></div></div><div class="pause-overlay hidden" id="pauseOverlay"><div class="pause-card"><div class="eyebrow">BREAKAWAY 27</div><h2>TAKE A<br><em>BREATHER.</em></h2><button class="primary" id="resumeBtn">RESUME GAME <b>→</b></button><button class="quiet" id="quitBtn">END GAME</button></div></div></section>
+</main>
+<script src="game.js"></script>
+</body></html>
